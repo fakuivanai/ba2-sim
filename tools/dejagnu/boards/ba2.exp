@@ -1,0 +1,37 @@
+# Installed compiler board. GCC's own versioned drivers interpret directives.
+load_generic_config "sim"
+
+set_board_info compiler $env(BA2_DG_CC)
+set_board_info c++compiler $env(BA2_DG_CXX)
+set_board_info protocol "ba2"
+set_board_info is_simulator 1
+set_board_info needs_status_wrapper 1
+set_board_info slow_simulator 0
+set_board_info gcc,signal_suppress 1
+set_board_info mathlib "-lm"
+
+proc ba2_load { destination program args } {
+    global env
+
+    foreach argument $args {
+        if {$argument ne ""} {
+            return [list "unresolved" "Guest arguments and input-file redirection are not implemented."]
+        }
+    }
+    set result [remote_exec host $env(BA2_DG_RUN) [list $program]]
+    set output [lindex $result 1]
+    if {![regexp {(?s)^BA2_RESULT (pass|fail|unresolved)\r?\n(.*)$} $output match status text]} {
+        return [list "unresolved" "BA2 adapter failed: $output"]
+    }
+    if {$status ne "unresolved"} {
+        set code [check_for_board_status text]
+        if {$code == 0} {
+            set status "pass"
+        } elseif {$code > 0} {
+            set status "fail"
+        } else {
+            set status "unresolved"
+        }
+    }
+    return [list $status $text]
+}

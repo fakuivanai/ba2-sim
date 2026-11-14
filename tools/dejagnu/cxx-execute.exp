@@ -1,0 +1,21 @@
+# Use the unchanged GCC g++.dg driver, filtering its complete population to
+# tests explicitly marked dg-do run. GCC still handles selectors and outcomes.
+load_lib g++-dg.exp
+rename g++-dg-runtest ba2-original-g++-dg-runtest
+
+# GCC 4.7 supplies one defaults argument; modern GCC supplies flags and defaults.
+proc g++-dg-runtest { tests args } {
+    set executable_tests {}
+    foreach test $tests {
+        set stream [open $test]
+        set text [read $stream]
+        close $stream
+        if {[regexp {dg-do[[:space:]]+run([[:space:]]|\})} $text]} {
+            lappend executable_tests $test
+        }
+    }
+    ba2-original-g++-dg-runtest $executable_tests {*}$args
+}
+
+set subdir "g++.dg"
+source $srcdir/g++.dg/dg.exp

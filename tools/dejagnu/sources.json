@@ -1,0 +1,14 @@
+{
+  "gcc-4.7.4": {
+    "url": "https://github.com/GravisZro/BA2-toolchain/raw/077e3c7483dd3af8f4f5a27af5700afdc5211348/gcc-4.7.4-ba-r36379.tar.xz",
+    "sha256": "8823b9976dcd589e5ed77a5572424a637d1bfee20a47f3ad96f665fb66571b19"
+  },
+  "gcc-15.3.0": {
+    "url": "https://gcc.gnu.org/pub/gcc/releases/gcc-15.3.0/gcc-15.3.0.tar.xz",
+    "sha256": "fa59c1beef8995f27c4d71c1df227587189315d3e6faff1bb4306e61b0c530eb"
+  },
+  "dejagnu": {
+    "version": "1.6.3",
+    "url": "https://ftp.gnu.org/gnu/dejagnu/dejagnu-1.6.3.tar.gz"
+  }
+}

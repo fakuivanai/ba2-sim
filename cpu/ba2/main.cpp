@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "build-id.hpp"
 #include "machine.hpp"
 #include <charconv>
 #include <fstream>
@@ -86,12 +87,19 @@ std::string quote(const std::string &text) {
 
 void write_result(std::ostream &out, const ba2::Machine &machine,
                   const std::vector<std::pair<uint32_t, uint32_t>> &dumps) {
-    out << "{\n  \"status\": " << quote(machine.status)
+    out << "{\n  \"source_build_id\": " << quote(BA2_SOURCE_BUILD_ID)
+        << ",\n  \"profile\": " << quote(machine.memory.layout().name)
+        << ",\n  \"status\": " << quote(machine.status)
         << ",\n  \"error\": " << quote(machine.error) << ",\n  \"pc\": " << machine.pc
         << ",\n  \"exit_code\": " << machine.exit_code << ",\n  \"steps\": " << machine.steps
         << ",\n  \"flag\": " << (machine.flag ? "true" : "false") << ",\n  \"registers\": [";
     for (size_t i = 0; i < machine.registers.size(); ++i) {
-        out << (i ? ", " : "") << machine.registers[i];
+        out << (i ? ", " : "");
+        if (machine.register_known(static_cast<unsigned>(i))) {
+            out << machine.registers[i];
+        } else {
+            out << "null";
+        }
     }
     out << "],\n  \"coverage\": {";
     bool first = true;
@@ -111,7 +119,14 @@ void write_result(std::ostream &out, const ba2::Machine &machine,
 } // namespace
 
 int main(int argc, char **argv) {
-    ba2::Machine machine;
+    ba2::MemoryProfile profile = ba2::MemoryProfile::chip;
+    for (int index = 1; index + 1 < argc; ++index) {
+        if (std::string_view(argv[index]) == "--profile") {
+            profile = std::string_view(argv[index + 1]) == "compiler" ? ba2::MemoryProfile::compiler
+                                                                      : ba2::MemoryProfile::chip;
+        }
+    }
+    ba2::Machine machine(profile);
     std::string elf;
     std::string raw;
     std::string result_path;
@@ -132,7 +147,12 @@ int main(int argc, char **argv) {
                 }
                 return argv[i];
             };
-            if (option == "--max-steps") {
+            if (option == "--profile") {
+                const std::string selected = argument();
+                if (selected != "chip" && selected != "compiler") {
+                    throw std::runtime_error("unknown memory profile " + selected);
+                }
+            } else if (option == "--max-steps") {
                 limit = number(argument());
             } else if (option == "--steps") {
                 limit = number(argument());
@@ -160,7 +180,8 @@ int main(int argc, char **argv) {
                 const auto [address, size] = split(argument(), ':');
                 dumps.emplace_back(word(address), word(size));
             } else if (option == "--help") {
-                std::cout << "usage: ba2-sim [--max-steps N] [--result JSON] [--trace FILE] ELF\n"
+                std::cout << "usage: ba2-sim [--profile chip|compiler] [--max-steps N] [--result "
+                             "JSON] [--trace FILE] ELF\n"
                              "       ba2-sim --code HEX [--pc ADDRESS] [--register R=VALUE] "
                              "[--load ADDRESS:HEX]\n"
                              "               [--dump ADDRESS:SIZE] --steps N [--result JSON]\n";

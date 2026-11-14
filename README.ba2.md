@@ -9,8 +9,10 @@ Recorded checks and their limits are in `QUALIFICATION.ba2.md`.
 
 ## Build and run
 
-A C++20 host compiler, GNU Make and Python 3 are sufficient. Keep build and test
-outputs outside the source checkout.
+A C++20 host compiler, GNU Make and Python 3 are required on a Linux host.
+Memory uses anonymous mappings and Linux demand-zero page reclamation to keep
+large compiler-test allocations sparse. Keep build and test outputs outside
+the source checkout.
 
 ```sh
 make -f Makefile.ba2 BUILD_DIR="$BUILD_ROOT/host" -j2 all check-decoder
@@ -40,18 +42,35 @@ Run an ELF directly with `ba2-sim --result result.json program.elf`.
 mnemonics. `--code`, `--register`, `--load`, `--dump` and `--steps` support raw
 state-vector tests. Results include the stop reason, PC, registers, comparison
 flag, instruction count, executed opcode counts and requested memory ranges.
+Every result also contains a source/build fingerprint and the selected memory
+profile. The binary hash in each campaign receipt distinguishes actual host
+executables. Changing build flags refreshes the fingerprint and executable;
+repeating the same build leaves them unchanged.
+
+For sustained tests, see [the GCC driver](tools/dejagnu/README.md),
+[the Csmith campaign](tools/csmith/README.md) and
+[the generated instruction campaign](tools/vector-stress/README.md).
+They share a two-slot worker prefix, with limits applied after acquiring a
+slot. Their populations, compiler/runtime inputs and model binaries are pinned
+in each receipt. Replays preserve previous outcomes.
 
 ## Execution model
 
 The runner accepts big-endian BA32 executables whose ELF flags select BA2.
-Flash is `0x00080000..0x00100000`; RAM is `0x04000000..0x04008000`, matching
-the test linker script and JN5169 memory sizes. ELF load segments initialize
+The default `--profile chip` has flash `0x00080000..0x00100000` and RAM
+`0x04000000..0x04008000`, matching the small test linker script and JN5169
+memory sizes. `--profile compiler` has 8 MiB of code at `0x00080000` and
+1 GiB of sparse RAM at `0x04000000` for tests whose allocations exceed the chip.
+These larger regions are test-machine policy. ELF load segments initialize
 memory; BSS starts zeroed. ROM initializers use `p_paddr`, leaving startup code
 responsible for a copy when the virtual RAM address differs. Flash writes,
-RAM instruction fetches, unaligned halfword/word accesses and unmapped accesses
-stop with a diagnostic. Stack-pointer changes must stay above the ELF's static
-RAM allocation and within RAM. The test linker explicitly divides heap and
-stack through vendor newlib's `_heap_limit` symbol.
+unaligned halfword/word accesses and unmapped accesses stop with a diagnostic.
+Chip RAM is non-executable. The compiler profile permits stack trampolines,
+decoding their writable instruction bytes on each fetch. For an ELF, the stack
+starts above all static RAM and any defined `_heap_limit`; raw-state tests use
+the upper half of RAM for trampolines. Stack-pointer changes must stay above
+that floor and within RAM. The linker scripts explicitly divide heap and stack
+through vendor newlib's `_heap_limit` symbol.
 
 The implemented instructions cover ordinary compiler-generated integer code,
 comparison and branch forms, calls, shifts, bit operations, multiple-register
@@ -61,6 +80,23 @@ The model has r0-r15 plus the SDK's reserved r16 peripheral-base register.
 The SDK initializes r16 to `0x02008000`; this runner leaves it zero until test
 code initializes it. Accessing its peripheral addresses still faults because
 there are no peripheral models.
+
+`bn.aadd` adds rA to the word at rB, stores the wrapped 32-bit result in memory
+and rD, and preserves the comparison flag. Its contract follows the vendor
+backend's `sync_new_addsi` RTL. Atomic operations require aligned writable RAM
+in this single-thread model.
+
+`bn.cmpxchg` has a partial, single-thread compiler-test contract inferred from
+the pinned vendor backend's `gcc/config/ba/ba-sync.md`. It compares word memory
+at rB with the original rD, writes rA on equality, and sets the comparison flag
+on mismatch. A mismatch returns the observed memory value in rD. The emitter
+does not constrain rD after success, so the runner marks it unknown. Its JSON
+register entry is `null`, and reading it stops with an explicit unqualified
+semantics diagnostic until another instruction overwrites it. Conditional moves
+only read the selected operand. This accepts the vendor's compare-and-swap
+sequences without inventing the success destination value. It can reject valid
+assembly that reads or saves that value. No concurrency or memory-order model
+is implied, and `bn.xcmpxchg` remains unsupported.
 
 Vendor libc uses `b.nop 1` to exit with r3 and `b.nop 6` for calls with the
 number/result in r11 and arguments in r3-r5. The runner implements console

@@ -1,0 +1,939 @@
+{
+  "schema_version": 1,
+  "profile": "BA2 compiler-visible integer atomics",
+  "scope": "Partial single-thread integer atomic contract. Compare/exchange success destination is unknown. No silicon, concurrency, ordering or timing qualification.",
+  "reference_execution": "Memory, mismatch destination and flag expectations follow vendor GCC RTL. Unknown destination and faults are model policies.",
+  "provenance": {
+    "vendor_gcc_source": "https://github.com/GravisZro/BA2-toolchain/blob/077e3c7483dd3af8f4f5a27af5700afdc5211348/gcc-4.7.4-ba-r36379.tar.xz",
+    "member": "gcc/config/ba/ba-sync.md",
+    "vendor_binutils_source": "https://github.com/GravisZro/BA2-toolchain/blob/077e3c7483dd3af8f4f5a27af5700afdc5211348/binutils-2.22-ba-r33675.tar.xz",
+    "assembler_sha256": "826836461a477ee556e54b1f2b82ad92b8e8a9e634dca378ae06ef7fded924b6",
+    "generator": "tools/check-ba2-atomics.py",
+    "generator_sha256": "a055b0d22d5835995cfda75005437fd52072b2f274000521660fccf18ea078aa"
+  },
+  "regeneration": {
+    "command": "python3 tools/check-ba2-atomics.py --toolchain \"$VENDOR_TOOLCHAIN\" --simulator \"$SIMULATOR\" --worker-prefix \"$WORKER_PREFIX_JSON\" --output \"$GENERATED_OUTPUT\" --export-vectors tests/ba2/atomics.json"
+  },
+  "vectors": [
+    {
+      "id": "success-unknown",
+      "assembly": [
+        "bn.sfnei r7,0",
+        "bn.cmpxchg r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 2,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": false,
+        "registers": {
+          "3": null
+        },
+        "memory": {
+          "0x04001000": "00000022"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "3c270068642f"
+    },
+    {
+      "id": "failure-observed",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000033",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": true,
+        "registers": {
+          "3": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f"
+    },
+    {
+      "id": "success-lazy-cmov",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5",
+        "bn.cmov r6,r3,r7"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 2,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": false,
+        "registers": {
+          "3": null,
+          "6": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000022"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f64c33a"
+    },
+    {
+      "id": "failure-cmov",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5",
+        "bn.cmov r6,r3,r7"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000033",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 2,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": true,
+        "registers": {
+          "3": "0x00000011",
+          "6": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f64c33a"
+    },
+    {
+      "id": "unknown-consumption",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5",
+        "bn.add r6,r3,r7"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 2,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "fault",
+        "registers": {
+          "3": null
+        },
+        "memory": {
+          "0x04001000": "00000022"
+        },
+        "error_contains": "read of indeterminate r3"
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f60c33c"
+    },
+    {
+      "id": "overwrite-clears-unknown",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5",
+        "bn.ori r3,r0,7",
+        "bn.add r6,r3,r7"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 3,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "registers": {
+          "3": "0x00000007",
+          "6": "0x00000018"
+        },
+        "memory": {
+          "0x04001000": "00000022"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f3860e060c33c"
+    },
+    {
+      "id": "alias-d-a-success",
+      "assembly": [
+        "bn.cmpxchg r3,r3,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": false,
+        "registers": {
+          "3": null
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68632f"
+    },
+    {
+      "id": "alias-d-a-failure",
+      "assembly": [
+        "bn.cmpxchg r3,r3,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000033",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": true,
+        "registers": {
+          "3": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68632f"
+    },
+    {
+      "id": "alias-d-b-success",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x04001000",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "04001000"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": false,
+        "registers": {
+          "3": null
+        },
+        "memory": {
+          "0x04001000": "00000022"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68641f"
+    },
+    {
+      "id": "alias-d-b-failure",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x04001000",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": true,
+        "registers": {
+          "3": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68641f"
+    },
+    {
+      "id": "alias-a-b-success",
+      "assembly": [
+        "bn.cmpxchg r3,r5,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": false,
+        "registers": {
+          "3": null
+        },
+        "memory": {
+          "0x04001000": "04001000"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68652f"
+    },
+    {
+      "id": "alias-all-success",
+      "assembly": [
+        "bn.cmpxchg r3,r3,r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x04001000",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "04001000"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": false,
+        "registers": {
+          "3": null
+        },
+        "memory": {
+          "0x04001000": "04001000"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68631f"
+    },
+    {
+      "id": "unaligned-address",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001001",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "fault",
+        "registers": {
+          "3": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        },
+        "error_contains": "unaligned/invalid read"
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f"
+    },
+    {
+      "id": "unmapped-address",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x02000000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "fault",
+        "registers": {
+          "3": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        },
+        "error_contains": "unmapped memory"
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f"
+    },
+    {
+      "id": "read-only-success",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x00080100",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x00080100": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x00080100": 4
+      },
+      "expect": {
+        "status": "fault",
+        "memory": {
+          "0x00080100": "00000011"
+        },
+        "error_contains": "write to code/read-only region",
+        "registers": {}
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f"
+    },
+    {
+      "id": "read-only-failure",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000033",
+          "4": "0x00000022",
+          "5": "0x00080100",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x00080100": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x00080100": 4
+      },
+      "expect": {
+        "status": "fault",
+        "memory": {
+          "0x00080100": "00000011"
+        },
+        "error_contains": "write to code/read-only region",
+        "registers": {}
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f"
+    },
+    {
+      "id": "mismatch-unused-unknown-new",
+      "assembly": [
+        "bn.cmpxchg r3,r4,r5",
+        "bn.cmpxchg r6,r3,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011",
+          "6": "0x00000033"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 2,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": true,
+        "registers": {
+          "3": null,
+          "6": "0x00000022"
+        },
+        "memory": {
+          "0x04001000": "00000022"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642f68c32f"
+    },
+    {
+      "id": "aadd-basic",
+      "assembly": [
+        "bn.aadd r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000011"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": false,
+        "registers": {
+          "3": "0x00000033"
+        },
+        "memory": {
+          "0x04001000": "00000033"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642e"
+    },
+    {
+      "id": "aadd-wrap",
+      "assembly": [
+        "bn.aadd r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000003",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "fffffffe"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": false,
+        "registers": {
+          "3": "0x00000001"
+        },
+        "memory": {
+          "0x04001000": "00000001"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642e"
+    },
+    {
+      "id": "aadd-decrement-preserves-flag",
+      "assembly": [
+        "bn.sfnei r7,0",
+        "bn.aadd r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0xffffffff",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000000"
+        }
+      },
+      "steps": 2,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "flag": true,
+        "registers": {
+          "3": "0xffffffff"
+        },
+        "memory": {
+          "0x04001000": "ffffffff"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "3c270068642e"
+    },
+    {
+      "id": "aadd-alias-d-a",
+      "assembly": [
+        "bn.aadd r3,r3,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000003",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000005"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "registers": {
+          "3": "0x00000008"
+        },
+        "memory": {
+          "0x04001000": "00000008"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68632e"
+    },
+    {
+      "id": "aadd-alias-d-b",
+      "assembly": [
+        "bn.aadd r3,r4,r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x04001000",
+          "4": "0x00000003",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000005"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "registers": {
+          "3": "0x00000008"
+        },
+        "memory": {
+          "0x04001000": "00000008"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68641e"
+    },
+    {
+      "id": "aadd-alias-a-b",
+      "assembly": [
+        "bn.aadd r3,r5,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000005"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "registers": {
+          "3": "0x04001005"
+        },
+        "memory": {
+          "0x04001000": "04001005"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68652e"
+    },
+    {
+      "id": "aadd-alias-all",
+      "assembly": [
+        "bn.aadd r3,r3,r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x04001000",
+          "4": "0x00000022",
+          "5": "0x04001000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000005"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "step",
+        "registers": {
+          "3": "0x04001005"
+        },
+        "memory": {
+          "0x04001000": "04001005"
+        }
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68631e"
+    },
+    {
+      "id": "aadd-unaligned-address",
+      "assembly": [
+        "bn.aadd r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x04001001",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000005"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "fault",
+        "registers": {
+          "3": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000005"
+        },
+        "error_contains": "unaligned/invalid read"
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642e"
+    },
+    {
+      "id": "aadd-unmapped-address",
+      "assembly": [
+        "bn.aadd r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x02000000",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000005"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04001000": 4
+      },
+      "expect": {
+        "status": "fault",
+        "registers": {
+          "3": "0x00000011"
+        },
+        "memory": {
+          "0x04001000": "00000005"
+        },
+        "error_contains": "unmapped memory"
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642e"
+    },
+    {
+      "id": "aadd-read-only",
+      "assembly": [
+        "bn.aadd r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000011",
+          "4": "0x00000022",
+          "5": "0x00080100",
+          "7": "0x00000011"
+        },
+        "memory": {
+          "0x00080100": "00000005"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x00080100": 4
+      },
+      "expect": {
+        "status": "fault",
+        "memory": {
+          "0x00080100": "00000005"
+        },
+        "error_contains": "write to code/read-only region",
+        "registers": {}
+      },
+      "basis": "vendor-gcc-rtl-and-partial-model-policy",
+      "code": "68642e"
+    }
+  ]
+}

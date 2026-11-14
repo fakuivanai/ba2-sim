@@ -36,10 +36,11 @@ def compare(vector, actual):
     else:
         for register, value in expected.get('registers', {}).items():
             index = int(register)
-            wanted = number(value)
+            wanted = None if value is None else number(value)
             if registers[index] != wanted:
+                description = 'unknown' if wanted is None else f'0x{wanted:08x}'
                 differences.append(
-                    f'r{index}: expected 0x{wanted:08x}, got {registers[index]!r}'
+                    f'r{index}: expected {description}, got {registers[index]!r}'
                 )
     memory = {
         number(address): value.lower()

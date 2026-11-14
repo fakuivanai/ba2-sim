@@ -4,15 +4,22 @@ PYTHON ?= python3
 BUILD_DIR ?= build/ba2
 BA2_CXXFLAGS ?= -O2 -g -std=c++20 -Wall -Wextra -Werror -Wconversion
 BA2_SOURCES = cpu/ba2/main.cpp cpu/ba2/machine.cpp cpu/ba2/decoder.cpp
+BA2_INPUTS = $(BA2_SOURCES) cpu/ba2/machine.hpp cpu/ba2/decoder.hpp cpu/ba2/generate_decoder.py cpu/ba2/vendor/ba-isa-ba2.c cpu/ba2/generate_build_id.py Makefile.ba2
 
-.PHONY: all check check-decoder
+.PHONY: all check check-decoder FORCE
 all: $(BUILD_DIR)/ba2-sim
+
+FORCE:
 
 $(BUILD_DIR)/decode-table.inc: cpu/ba2/vendor/ba-isa-ba2.c cpu/ba2/generate_decoder.py
 	mkdir -p $(BUILD_DIR)
 	$(PYTHON) cpu/ba2/generate_decoder.py $< $@
 
-$(BUILD_DIR)/ba2-sim: $(BA2_SOURCES) cpu/ba2/machine.hpp cpu/ba2/decoder.hpp $(BUILD_DIR)/decode-table.inc
+$(BUILD_DIR)/build-id.hpp: $(BA2_INPUTS) FORCE
+	mkdir -p $(BUILD_DIR)
+	$(PYTHON) cpu/ba2/generate_build_id.py --output $@ --flags="$(BA2_CXXFLAGS)" $(BA2_INPUTS)
+
+$(BUILD_DIR)/ba2-sim: $(BA2_SOURCES) cpu/ba2/machine.hpp cpu/ba2/decoder.hpp $(BUILD_DIR)/decode-table.inc $(BUILD_DIR)/build-id.hpp
 	$(CXX) $(BA2_CXXFLAGS) -Icpu/ba2 -I$(BUILD_DIR) $(BA2_SOURCES) -o $@
 
 $(BUILD_DIR)/check-decoder: cpu/ba2/decoder.cpp cpu/ba2/decoder.hpp cpu/ba2/tests/decoder.cpp $(BUILD_DIR)/decode-table.inc
@@ -23,4 +30,6 @@ check-decoder: $(BUILD_DIR)/check-decoder
 
 check: all check-decoder
 	$(PYTHON) tools/check-ba2-vectors.py --simulator $(BUILD_DIR)/ba2-sim --output $(BUILD_DIR)/vectors
+	$(PYTHON) tools/check-ba2-vectors.py --simulator $(BUILD_DIR)/ba2-sim --vectors tests/ba2/atomics.json --output $(BUILD_DIR)/atomics
 	$(PYTHON) tools/check-ba2-loader.py --simulator $(BUILD_DIR)/ba2-sim --output $(BUILD_DIR)/loader
+	$(PYTHON) tools/check-ba2-profiles.py --simulator $(BUILD_DIR)/ba2-sim --output $(BUILD_DIR)/profiles

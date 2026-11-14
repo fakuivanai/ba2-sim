@@ -9,12 +9,15 @@
 #include "machine.hpp"
 #include <algorithm>
 #include <bit>
+#include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <iterator>
 #include <limits>
 #include <sstream>
+#include <sys/mman.h>
+#include <unistd.h>
 
 namespace ba2 {
 std::string hex(uint32_t value) {
@@ -23,15 +26,60 @@ std::string hex(uint32_t value) {
     return out.str();
 }
 
-Memory::Memory()
-    : regions_{{flash_base, std::vector<uint8_t>(flash_size, 0xff), false, true, "flash"},
-               {ram_base, std::vector<uint8_t>(ram_size), true, false, "RAM"}} {
+MemoryLayout memory_layout(MemoryProfile profile) {
+    switch (profile) {
+    case MemoryProfile::chip:
+        return {"chip", flash_base, flash_size, ram_base, ram_size};
+    case MemoryProfile::compiler:
+        return {"compiler", flash_base, 0x00800000, ram_base, 0x40000000};
+    }
+    throw Fault("unknown memory profile");
+}
+
+void MappingDeleter::operator()(uint8_t *pointer) const noexcept {
+    if (pointer != nullptr) {
+        munmap(pointer, size);
+    }
+}
+
+Region::Region(uint32_t address, uint32_t length, bool write, bool execute, std::string label)
+    : base(address), size(length), data(nullptr, MappingDeleter{length}), writable(write),
+      executable(execute), name(std::move(label)) {
+    void *mapping =
+        mmap(nullptr, length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (mapping == MAP_FAILED) {
+        throw Fault("cannot allocate the " + name + " memory mapping");
+    }
+    data.reset(static_cast<uint8_t *>(mapping));
+    if (executable) {
+        std::memset(data.get(), 0xff, length);
+    }
+}
+
+Memory::Memory(MemoryProfile profile) : layout_(memory_layout(profile)) {
+    regions_.reserve(2);
+    regions_.emplace_back(layout_.code_base, layout_.code_size, false, true, "flash");
+    regions_.emplace_back(layout_.data_base, layout_.data_size, true, false, "RAM");
+}
+
+const MemoryLayout &Memory::layout() const {
+    return layout_;
+}
+
+void Memory::check_range(uint32_t address, uint32_t size) const {
+    (void)locate(address, size);
+}
+
+void Memory::check_write_range(uint32_t address, uint32_t size) const {
+    if (!locate(address, size).writable) {
+        throw Fault("write to code/read-only region at " + hex(address));
+    }
 }
 
 const Region &Memory::locate(uint32_t address, uint32_t size) const {
     for (const auto &region : regions_) {
         if (address >= region.base &&
-            uint64_t(address) + size <= uint64_t(region.base) + region.data.size()) {
+            uint64_t(address) + size <= uint64_t(region.base) + region.size) {
             return region;
         }
     }
@@ -46,7 +94,7 @@ uint32_t Memory::read(uint32_t address, unsigned width) const {
     const auto &region = locate(address, width);
     uint32_t value = 0;
     for (unsigned index = 0; index < width; ++index) {
-        value = (value << 8) | region.data[address - region.base + index];
+        value = (value << 8) | region.data.get()[address - region.base + index];
     }
     return value;
 }
@@ -62,7 +110,7 @@ void Memory::write(uint32_t address, unsigned width, uint32_t value) {
     }
     auto &region = const_cast<Region &>(found);
     for (unsigned index = 0; index < width; ++index) {
-        region.data[address - region.base + index] =
+        region.data.get()[address - region.base + index] =
             static_cast<uint8_t>(value >> (8 * (width - index - 1)));
     }
 }
@@ -72,15 +120,48 @@ void Memory::load(uint32_t address, std::span<const uint8_t> data) {
         throw Fault("oversized image segment");
     }
     auto &region = const_cast<Region &>(locate(address, static_cast<uint32_t>(data.size())));
-    std::copy(data.begin(), data.end(), region.data.begin() + (address - region.base));
+    std::copy(data.begin(), data.end(), region.data.get() + (address - region.base));
+}
+
+void Memory::zero(uint32_t address, uint32_t size) {
+    const auto &region = locate(address, size);
+    uint8_t *begin = region.data.get() + (address - region.base);
+    // Anonymous RAM pages start zeroed. Discard complete BSS pages instead of
+    // materializing a potentially huge stress-test allocation on the host.
+    const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
+    const uintptr_t first = reinterpret_cast<uintptr_t>(begin);
+    const uintptr_t end = first + size;
+    const uintptr_t aligned_first = (first + page - 1) & ~(page - 1);
+    const uintptr_t aligned_end = end & ~(page - 1);
+    if (aligned_first < aligned_end) {
+        std::memset(begin, 0, aligned_first - first);
+        void *middle = reinterpret_cast<void *>(aligned_first);
+        if (madvise(middle, aligned_end - aligned_first, MADV_DONTNEED) != 0) {
+            std::memset(middle, 0, aligned_end - aligned_first);
+        }
+        std::memset(reinterpret_cast<void *>(aligned_end), 0, end - aligned_end);
+    } else {
+        std::memset(begin, 0, size);
+    }
 }
 
 std::span<const uint8_t> Memory::fetch(uint32_t address) const {
     const auto &region = locate(address, 1);
-    if (!region.executable) {
+    const bool stack_execution =
+        stack_code_.has_value() && address >= stack_code_->first &&
+        uint64_t(address) < uint64_t(stack_code_->first) + stack_code_->second;
+    if (!region.executable && !stack_execution) {
         throw Fault("execution outside code at " + hex(address));
     }
-    return std::span(region.data).subspan(address - region.base);
+    return std::span<const uint8_t>(region.data.get(), region.size).subspan(address - region.base);
+}
+
+void Memory::set_stack_code(uint32_t address, uint32_t size) {
+    const auto &region = locate(address, size);
+    if (!region.writable) {
+        throw Fault("compiler trampoline range must be in writable RAM");
+    }
+    stack_code_ = {address, size};
 }
 
 std::string Memory::dump(uint32_t address, uint32_t size) const {
@@ -88,13 +169,18 @@ std::string Memory::dump(uint32_t address, uint32_t size) const {
     std::ostringstream out;
     out << std::hex << std::setfill('0');
     for (uint32_t index = 0; index < size; ++index) {
-        out << std::setw(2) << unsigned(region.data[address - region.base + index]);
+        out << std::setw(2) << unsigned(region.data.get()[address - region.base + index]);
     }
     return out.str();
 }
 
-Machine::Machine() {
-    registers[1] = ram_base + ram_size;
+Machine::Machine(MemoryProfile profile) : memory(profile) {
+    registers[1] = memory.layout().data_base + memory.layout().data_size;
+    stack_floor_ = memory.layout().data_base;
+    if (profile == MemoryProfile::compiler) {
+        const uint32_t base = memory.layout().data_base + memory.layout().data_size / 2;
+        memory.set_stack_code(base, memory.layout().data_size / 2);
+    }
 }
 
 uint32_t Machine::reg(unsigned number) const {
@@ -102,7 +188,15 @@ uint32_t Machine::reg(unsigned number) const {
         throw Fault("register r" + std::to_string(number) +
                     " is outside the modeled JN51xx GPR/SDK-base register set");
     }
+    if (!register_known(number)) {
+        throw Fault("read of indeterminate r" + std::to_string(number) +
+                    " after successful cmpxchg; success destination semantics are unqualified");
+    }
     return number == 0 ? 0 : registers[number];
+}
+
+bool Machine::register_known(unsigned number) const {
+    return !unknown_registers_.at(number);
 }
 
 void Machine::set_reg(unsigned number, uint32_t value) {
@@ -113,10 +207,13 @@ void Machine::set_reg(unsigned number, uint32_t value) {
     if (number == 0 || number > 16) {
         throw Fault("invalid ordinary write to r" + std::to_string(number));
     }
-    if (number == 1 && (value < stack_floor_ || value > ram_base + ram_size || value % 4 != 0)) {
+    const auto &layout = memory.layout();
+    if (number == 1 &&
+        (value < stack_floor_ || value > layout.data_base + layout.data_size || value % 4 != 0)) {
         throw Fault("stack pointer outside/aligned incorrectly for RAM: " + hex(value));
     }
     registers[number] = value;
+    unknown_registers_[number] = false;
 }
 
 void Machine::load_elf(const std::string &path) {
@@ -166,26 +263,90 @@ void Machine::load_elf(const std::string &path) {
         if (size > memory_size || (size != 0 && uint64_t(offset) + size > bytes.size())) {
             throw Fault("invalid ELF load segment");
         }
+        if (memory_size == 0) {
+            continue;
+        }
+        const auto &layout = memory.layout();
+        if (virtual_address >= layout.data_base &&
+            virtual_address < layout.data_base + layout.data_size &&
+            uint64_t(virtual_address) + memory_size > layout.data_base + layout.data_size) {
+            throw Fault("ELF BSS extends beyond RAM");
+        }
+        memory.check_range(virtual_address, memory_size);
         if (size) {
             memory.load(address, std::span(bytes).subspan(offset, size));
         }
         // Bare-metal PT_LOAD uses p_paddr for ROM initializers. RAM begins zeroed;
         // crt0 owns copying initialized data when p_vaddr differs from p_paddr.
-        if (memory_size > size && virtual_address >= ram_base &&
-            virtual_address < ram_base + ram_size) {
-            if (uint64_t(virtual_address) + memory_size > ram_base + ram_size) {
-                throw Fault("ELF BSS extends beyond RAM");
-            }
-            memory.load(virtual_address + size, std::vector<uint8_t>(memory_size - size));
+        if (memory_size > size) {
+            memory.zero(virtual_address + size, memory_size - size);
         }
-        if (virtual_address >= ram_base &&
-            uint64_t(virtual_address) + memory_size <= ram_base + ram_size) {
+        if (virtual_address >= layout.data_base &&
+            uint64_t(virtual_address) + memory_size <= layout.data_base + layout.data_size) {
             stack_floor_ = std::max(stack_floor_, virtual_address + memory_size);
         }
         loaded = true;
     }
     if (!loaded) {
         throw Fault("ELF has no load segments");
+    }
+    // Vendor newlib's absolute heap-limit symbol partitions heap and stack.
+    // Honor it for stack checks instead of allowing stack frames to overwrite
+    // the allocator's entire declared heap. Stripped/raw ELFs retain the
+    // conservative static-RAM floor derived from PT_LOAD.
+    const uint32_t sections = word(32, 4);
+    const uint32_t section_width = word(46, 2);
+    const uint32_t section_count = word(48, 2);
+    if (section_count != 0) {
+        if (section_width < 40 ||
+            uint64_t(sections) + uint64_t(section_width) * section_count > bytes.size()) {
+            throw Fault("invalid ELF section-header table");
+        }
+        for (uint32_t index = 0; index < section_count; ++index) {
+            const size_t header = sections + size_t(section_width) * index;
+            if (word(header + 4, 4) != 2) {
+                continue;
+            }
+            const uint32_t offset = word(header + 16, 4);
+            const uint32_t size = word(header + 20, 4);
+            const uint32_t strings_index = word(header + 24, 4);
+            const uint32_t symbol_width = word(header + 36, 4);
+            if (symbol_width < 16 || size % symbol_width != 0 ||
+                uint64_t(offset) + size > bytes.size() || strings_index >= section_count) {
+                throw Fault("invalid ELF symbol table");
+            }
+            const size_t strings_header = sections + size_t(section_width) * strings_index;
+            const uint32_t strings_offset = word(strings_header + 16, 4);
+            const uint32_t strings_size = word(strings_header + 20, 4);
+            if (uint64_t(strings_offset) + strings_size > bytes.size()) {
+                throw Fault("invalid ELF symbol strings");
+            }
+            for (uint32_t at = 0; at < size; at += symbol_width) {
+                const uint32_t name_offset = word(offset + at, 4);
+                if (name_offset >= strings_size) {
+                    throw Fault("invalid ELF symbol name");
+                }
+                const auto first = bytes.begin() + strings_offset + name_offset;
+                const auto end = bytes.begin() + strings_offset + strings_size;
+                const auto last = std::find(first, end, uint8_t{0});
+                if (last == end) {
+                    throw Fault("unterminated ELF symbol name");
+                }
+                const std::string name(first, last);
+                if (name == "_heap_limit" && word(offset + at + 14, 2) != 0) {
+                    const uint32_t limit = word(offset + at + 4, 4);
+                    const auto &layout = memory.layout();
+                    if (limit < layout.data_base || limit > layout.data_base + layout.data_size) {
+                        throw Fault("ELF heap limit lies outside RAM");
+                    }
+                    stack_floor_ = std::max(stack_floor_, limit);
+                }
+            }
+        }
+    }
+    if (std::string_view(memory.layout().name) == "compiler") {
+        const uint32_t end = memory.layout().data_base + memory.layout().data_size;
+        memory.set_stack_code(stack_floor_, end - stack_floor_);
     }
     (void)memory.fetch(pc);
 }
@@ -215,19 +376,19 @@ void Machine::semihost(uint32_t operation) {
 void Machine::syscall() {
     // Vendor newlib/libc/sys/basim/glue.c: r11=call/result, r3-r5=arguments.
     const uint32_t call = reg(11);
-    const uint32_t fd = reg(3);
-    const uint32_t address = reg(4);
-    const uint32_t count = reg(5);
     switch (call) {
     case 1:
         exit_code = reg(3);
         status = "exit";
         return;
     case 4: {
+        const uint32_t fd = reg(3);
         if ((fd != 1 && fd != 2) || !descriptor_open_[fd]) {
             set_reg(11, uint32_t(-9));
             return;
         }
+        const uint32_t address = reg(4);
+        const uint32_t count = reg(5);
         auto &out = fd == 1 ? std::cout : std::cerr;
         for (uint32_t i = 0; i < count; ++i) {
             out.put(static_cast<char>(memory.read(address + i, 1)));
@@ -236,10 +397,13 @@ void Machine::syscall() {
         return;
     }
     case 3: {
+        const uint32_t fd = reg(3);
         if (fd != 0 || !descriptor_open_[fd]) {
             set_reg(11, uint32_t(-9));
             return;
         }
+        const uint32_t address = reg(4);
+        const uint32_t count = reg(5);
         uint32_t copied = 0;
         while (copied < count && input_position_ < input.size()) {
             memory.write(address + copied++, 1, static_cast<uint8_t>(input[input_position_++]));
@@ -247,7 +411,8 @@ void Machine::syscall() {
         set_reg(11, copied);
         return;
     }
-    case 6:
+    case 6: {
+        const uint32_t fd = reg(3);
         if (fd > 2 || !descriptor_open_[fd]) {
             set_reg(11, uint32_t(-9));
             return;
@@ -255,14 +420,19 @@ void Machine::syscall() {
         descriptor_open_[fd] = false;
         set_reg(11, 0);
         return;
-    case 21:
+    }
+    case 21: {
+        const uint32_t fd = reg(3);
         set_reg(11, fd <= 2 && descriptor_open_[fd] ? 1 : uint32_t(-9));
         return;
-    case 22:
+    }
+    case 22: {
+        const uint32_t fd = reg(3);
         if (fd > 2 || !descriptor_open_[fd]) {
             set_reg(11, uint32_t(-9));
             return;
         }
+        const uint32_t address = reg(4);
         // Measured vendor BA32 struct stat: sizeof60, st_mode at4, size at16.
         for (uint32_t i = 0; i < 60; ++i) {
             memory.write(address + i, 1, 0);
@@ -270,6 +440,7 @@ void Machine::syscall() {
         memory.write(address + 4, 4, 0x2000); // newlib S_IFCHR
         set_reg(11, 0);
         return;
+    }
     default:
         set_reg(11, uint32_t(-88));
         return; // newlib ENOSYS, no host file access.
@@ -380,6 +551,30 @@ void Machine::execute(const Instruction &insn) {
         put(static_cast<uint32_t>(signed_word(source('A')) >> (right() & 31)));
     } else if (operation == "l_ror") {
         put(std::rotr(source('A'), static_cast<int>(right() & 31)));
+    } else if (operation == "b_aadd") {
+        // Vendor ba-sync.md sync_new_addsi returns and stores the new value.
+        // Its RTL preserves the comparison flag. Provenance is below.
+        const uint32_t addend = source('A');
+        const uint32_t address = source('B');
+        const uint32_t value = memory.read(address, 4) + addend;
+        memory.check_write_range(address, 4);
+        put(value);
+        memory.write(address, 4, value);
+    } else if (operation == "b_cmpxchg") {
+        // Compiler-visible contract inferred from vendor gcc/config/ba/ba-sync.md:
+        // https://github.com/GravisZro/BA2-toolchain/blob/077e3c7483dd3af8f4f5a27af5700afdc5211348/gcc-4.7.4-ba-r36379.tar.xz
+        // The emitter only consumes D on failure. Do not invent its success value.
+        const uint32_t expected = source('D');
+        const uint32_t address = source('B');
+        const uint32_t observed = memory.read(address, 4);
+        memory.check_write_range(address, 4);
+        const uint32_t replacement = observed == expected ? source('A') : 0;
+        put(observed);
+        if (observed == expected) {
+            memory.write(address, 4, replacement);
+            unknown_registers_[number('D')] = true;
+        }
+        flag = observed != expected;
     } else if (operation == "l_cmov") {
         put(flag ? source('A') : source('B'));
     } else if (operation == "b_extbz") {
@@ -407,6 +602,10 @@ void Machine::execute(const Instruction &insn) {
         put(result);
     } else if (operation.starts_with("l_sf")) {
         flag = relation(operation.substr(4), source('A'), right());
+    } else if (operation == "b_ja") {
+        // The vendor trampoline template patches this non-relative immediate
+        // with the nested function's address; r9 remains the caller's link.
+        pc = literal();
     } else if (operation == "b_j" || operation == "b_jal") {
         if (operation == "b_jal") {
             set_reg(9, pc);
@@ -486,9 +685,10 @@ void Machine::step() {
     }
     const uint32_t instruction_pc = pc;
     try {
-        // This compiler-test machine executes immutable flash code only.
+        // Cache immutable flash only. Stack trampolines are decoded on each fetch.
         Instruction instruction;
-        if (pc >= flash_base && pc < flash_base + flash_size) {
+        const auto &layout = memory.layout();
+        if (pc >= layout.code_base && pc < layout.code_base + layout.code_size) {
             auto found = decoded_.find(pc);
             if (found == decoded_.end()) {
                 found = decoded_.emplace(pc, decode(memory.fetch(pc), pc)).first;
