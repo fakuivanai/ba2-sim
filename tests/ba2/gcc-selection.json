@@ -1,0 +1,248 @@
+{
+  "version": "15.3.0",
+  "source": "https://github.com/gcc-mirror/gcc/tree/releases/gcc-15.3.0/gcc/testsuite/gcc.c-torture/execute",
+  "archive_sha256": "fa59c1beef8995f27c4d71c1df227587189315d3e6faff1bb4306e61b0c530eb",
+  "qualification": "Selected upstream execution tests; not a complete GCC testsuite run",
+  "tests": [
+    {
+      "file": "arith-1.c",
+      "sha256": "8877e7b682e657302d50e0a18b054f975c58d3d3d548354f24ca1eb0214369be",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "arith-rand.c",
+      "sha256": "2a7bade42fd22c970f880cb2fe78665cb71755c8557d224dd1fa97f176bc6764",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "arith-rand-ll.c",
+      "sha256": "8e4da7b080eee46dd5d37a9b588ee64a439ef009a8fa3458573475278bbd9cf0",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "bitfld-1.c",
+      "sha256": "8c1e292e2bd0177a25f13545a1c4b873f701d20be8b4de8a2cb205921f6e688e",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "bitfld-2.c",
+      "sha256": "d140f7cb271b7706367e21f648cb132022651c4cf763c9dbaffc49777430e5f9",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "bitfld-3.c",
+      "sha256": "3bec021b8d98a23aa8a1154167df5c7c984f1c9390d8ccbb03f1b13572e24a7a",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "bitfld-4.c",
+      "sha256": "90d0140ffc198999600743dd31d8aef6dd7c3bba5d303e29d80f9fdefc8fa8b1",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "bitops-1.c",
+      "sha256": "af4365ba1e1b2fe87545d82bd9cf8be1fc2b5cfea7237655a135bef0c6247965",
+      "standard": "gnu99",
+      "legacy_standard": "gnu99"
+    },
+    {
+      "file": "comp-goto-1.c",
+      "sha256": "47075d49b5eeb8662241b4e72a7e930b19bd89460c3ec00b2f7cd4229fed7f8f",
+      "standard": "gnu17",
+      "legacy_standard": "gnu99"
+    },
+    {
+      "file": "comp-goto-2.c",
+      "sha256": "c4d167ef0d171e1831ca6c9e009ab3d16e618fa7d0add19fbffdf55b0f5c983b",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "floatunsisf-1.c",
+      "sha256": "ec3c5354fbc75cbae1addd762ace8de45c3f1995ff3fb610b7721fb1ec7ccb7e",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "longlong.c",
+      "sha256": "2321db0e0b17d50ba4be43baf85c73c11ebcdfe81f25a91cecc18ded577660b0",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-1.c",
+      "sha256": "79bb299d7424c4e3defd5f3dabc23c501a4b93a7fb93f4f9410357a8604edd47",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-2.c",
+      "sha256": "43ff19f22f06f81e2a409e8c29579d84c3c6ad36792523aa07bbae32d1039ffd",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-3.c",
+      "sha256": "bd95e4fb6070864b706d3b32478a99963ebb8685588ba90600695874bf33e02d",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-4.c",
+      "sha256": "199c081bfbe49d0b4b7bbb2c2e6a404974f28d575c8a50201ceed71f0b421fc1",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-5.c",
+      "sha256": "a7c1e08529850d2ef80347d40bf1c3c8bfc3f5089f5cbf8d70f4fd63218b7dcd",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-6.c",
+      "sha256": "52ec11e4f2721d66321ecafc1ced0b316b83421f8ec0b73cad990c3a1df6cbf2",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-7.c",
+      "sha256": "5387ccf2a081e6a05f5adf2857402c9ebed48b79c2a9834318bfce2457ebe297",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-8.c",
+      "sha256": "e17724fa2e13e071cb75e798fff87d846fd36734fd40fbd5d3c58131318f1650",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "loop-9.c",
+      "sha256": "54bdbc85e3110ad2728c4ab8817a1f309708ffd5306e2a315710b4bc818fdb43",
+      "standard": "gnu17",
+      "legacy_standard": "gnu99"
+    },
+    {
+      "file": "loop-10.c",
+      "sha256": "f7a0c0e9e393cb20b186405b6fc6975afd4f97e2781a88c3ec97fab6bc727188",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "struct-cpy-1.c",
+      "sha256": "ad4e5c5064447a67ceee351e34d4b5ce41d5eb632d53df6f0e6f413646e6a2e1",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "struct-ini-1.c",
+      "sha256": "7077c0a084e069dc9c0125d9d450891999a96bab930f94ff8002062fc1cfed49",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "struct-ini-2.c",
+      "sha256": "ebfe970ec4c78b51a18ee2f945c294d1b857e431288d33b013368517cab00f1b",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "struct-ini-3.c",
+      "sha256": "d8557c455129cdfad066850de06e40896c9c787b47ee6c8fe9d083b63853ccee",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "struct-ini-4.c",
+      "sha256": "eabc4545118729a6c907121b39470b5c790d84f31e0ca842feb7af731509f37e",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "struct-ret-1.c",
+      "sha256": "cc8d3fc1dcaa9721231f0fcde3544356f5d859785219755cc649e9c7ead8fe78",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "struct-ret-2.c",
+      "sha256": "b2953932ffb53f08d74942c5799f510f59eaf732f55d0ce7c1c030fd0eca9bb0",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "switch-1.c",
+      "sha256": "7909465fd9bd7e2501772ae0c636381432a306313b3fe817e8d1bfbb45ed126b",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "tstdi-1.c",
+      "sha256": "db9e34b427de29c5ff96ba5e166410a8bfde4cb67e5ca87d9e9df63ab5fbfb77",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "va-arg-1.c",
+      "sha256": "0f7f0d1e757998090be6c94dd8920fd0e2a1c94e0162d670dd777814e026080f",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "va-arg-2.c",
+      "sha256": "3f1f43cf070b5103f384bda5e96482340b8a21bdb2d801bcce3a2b459fbde81e",
+      "standard": "gnu17",
+      "legacy_standard": "gnu99"
+    },
+    {
+      "file": "va-arg-4.c",
+      "sha256": "35e96b3784d0410911414106b592d48cb8188f8ab18fcb503c43fe25a596a966",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "va-arg-5.c",
+      "sha256": "c4f21f1570c49976849ab2d5cb5fe9a49ae430ff19d27a3dd9069c0c6df8f2dd",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "va-arg-6.c",
+      "sha256": "b0eb9fc5a52d4e43b24c9eb561410f72dbfc27027a2afdfa4c6ac55c80173401",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "va-arg-7.c",
+      "sha256": "d566662a26a3f877293048b058ac53e7ed8ccdb93717ded2a73ed96a836d4226",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "va-arg-8.c",
+      "sha256": "d3d69b63bca0f643c44af9e58cc010b11f952aa646e5cccf135d45563d26813b",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "va-arg-9.c",
+      "sha256": "d81cf4ba2a988b659534a2037ecff6039bac090a41e316dad99cfd094c743cba",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    },
+    {
+      "file": "va-arg-10.c",
+      "sha256": "5cb2d6ed423c050aaa81f9a50ce99c3dd43e88f2757c460a46a8b5836b09c4df",
+      "standard": "gnu89",
+      "legacy_standard": "gnu89"
+    }
+  ]
+}

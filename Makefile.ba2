@@ -1,0 +1,26 @@
+# Small BA2 compiler-test runner. The original or1ksim build is independent.
+CXX ?= c++
+PYTHON ?= python3
+BUILD_DIR ?= build/ba2
+BA2_CXXFLAGS ?= -O2 -g -std=c++20 -Wall -Wextra -Werror -Wconversion
+BA2_SOURCES = cpu/ba2/main.cpp cpu/ba2/machine.cpp cpu/ba2/decoder.cpp
+
+.PHONY: all check check-decoder
+all: $(BUILD_DIR)/ba2-sim
+
+$(BUILD_DIR)/decode-table.inc: cpu/ba2/vendor/ba-isa-ba2.c cpu/ba2/generate_decoder.py
+	mkdir -p $(BUILD_DIR)
+	$(PYTHON) cpu/ba2/generate_decoder.py $< $@
+
+$(BUILD_DIR)/ba2-sim: $(BA2_SOURCES) cpu/ba2/machine.hpp cpu/ba2/decoder.hpp $(BUILD_DIR)/decode-table.inc
+	$(CXX) $(BA2_CXXFLAGS) -Icpu/ba2 -I$(BUILD_DIR) $(BA2_SOURCES) -o $@
+
+$(BUILD_DIR)/check-decoder: cpu/ba2/decoder.cpp cpu/ba2/decoder.hpp cpu/ba2/tests/decoder.cpp $(BUILD_DIR)/decode-table.inc
+	$(CXX) $(BA2_CXXFLAGS) -Icpu/ba2 -I$(BUILD_DIR) cpu/ba2/decoder.cpp cpu/ba2/tests/decoder.cpp -o $@
+
+check-decoder: $(BUILD_DIR)/check-decoder
+	$(BUILD_DIR)/check-decoder
+
+check: all check-decoder
+	$(PYTHON) tools/check-ba2-vectors.py --simulator $(BUILD_DIR)/ba2-sim --output $(BUILD_DIR)/vectors
+	$(PYTHON) tools/check-ba2-loader.py --simulator $(BUILD_DIR)/ba2-sim --output $(BUILD_DIR)/loader

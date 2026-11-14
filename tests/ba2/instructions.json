@@ -1,0 +1,3272 @@
+{
+  "schema_version": 1,
+  "profile": "BA2 JN51xx integer execution-test model",
+  "scope": "Instruction vectors, not a full ISA, peripheral, interrupt, timing or hardware qualification suite.",
+  "reference_execution": "Expected states were derived independently; no vendor CPU simulator or silicon measurements are claimed.",
+  "provenance": {
+    "assembler": "Vendor GNU binutils 2.22 BA r33675, packaged toolchain 20201219. Forced instruction prefixes and --no-relax.",
+    "vendor_toolchain_url": "https://github.com/openlumi/BA2-toolchain/releases/download/20201219/ba-toolchain-20201219.tar.bz2",
+    "vendor_toolchain_sha256": "b1f416489fdc8da29304c87f9374711f406edf1c107df7aeeee765af19f86d8c",
+    "binutils_source_url": "https://github.com/GravisZro/BA2-toolchain/blob/077e3c7483dd3af8f4f5a27af5700afdc5211348/binutils-2.22-ba-r33675.tar.xz",
+    "binutils_source_sha256": "5d974fa86b83f0b00eea5301c1126f8a6aa98015b8b1db62966a672df332f9e0",
+    "gcc_source_url": "https://github.com/GravisZro/BA2-toolchain/blob/077e3c7483dd3af8f4f5a27af5700afdc5211348/gcc-4.7.4-ba-r36379.tar.xz",
+    "gcc_source_sha256": "8823b9976dcd589e5ed77a5572424a637d1bfee20a47f3ad96f665fb66571b19",
+    "gcc_members": [
+      "gcc/config/ba/ba.md",
+      "gcc/config/ba/ba.c:ba_generate_multireg_insn"
+    ],
+    "gdb_member": "gdb-7.5.1-ba-r34135/gdb/ba2-tdep.c:ba2_analyse_entri",
+    "gdb_archive_sha256": "a7c75a170f9717a0a2ca6b9d7f3438e4490c7f9d37affb4e6a712e1fbcd7009b",
+    "sdk_r16_reference": {
+      "sdk_revision": "78b9f41cedfdffef188ccc79fb47709274c354e6",
+      "sdk_archive_sha256": "1a8092283e8011f4371debde8eba50afaf130824988d0ae73dcf824c608eccc8",
+      "component_revision": "0bc0fbbc437e749aed406a6acbf388383313f2e5",
+      "file": "Components/HardwareAPI/Include/PeripheralRegs_JN516x.h",
+      "details": "Lines51-61 define the r16 base and read assembly; REG_SYS_FLASH_REMAP=59, REG_SYS_BASE=0x02000000, and u32REG_SysRead expands through u32REG_Read."
+    },
+    "ffs_reference": "https://github.com/openrisc/or1ksim/blob/88a125ca5a4c0339ac10f7721c5c86460202324f/cpu/or32/insnset.c#L1077",
+    "expected_states": "Hand-derived 32-bit arithmetic, GCC RTL and frame-layout inference. model-* bases describe the documented test-machine contract rather than hardware behavior."
+  },
+  "regeneration": {
+    "assembly_prefix": [
+      ".abi 3",
+      ".text",
+      ".global _start",
+      "_start:"
+    ],
+    "commands": [
+      "ba-elf-as -mba2 -o case.o case.S",
+      "ba-elf-ld -Ttext INITIAL_PC -e _start --no-relax -o case.elf case.o",
+      "ba-elf-objcopy -j .text -O binary case.elf case.bin"
+    ]
+  },
+  "vectors": [
+    {
+      "id": "add-wrap",
+      "assembly": [
+        "bn.add r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xffffffff",
+          "5": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "60642c"
+    },
+    {
+      "id": "add-signed-boundary",
+      "assembly": [
+        "bn.add r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x7fffffff",
+          "5": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x80000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "60642c"
+    },
+    {
+      "id": "sub-wrap",
+      "assembly": [
+        "bn.sub r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000000",
+          "5": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xffffffff"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "60642d"
+    },
+    {
+      "id": "subtract-from-zero-register",
+      "assembly": [
+        "bn.sub r3,r0,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00001234"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xffffedcc"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "606025"
+    },
+    {
+      "id": "tiny-add-immediate",
+      "assembly": [
+        "bt.addi r3,-1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080002",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xffffffff"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "007f"
+    },
+    {
+      "id": "tiny-add-register",
+      "assembly": [
+        "bt.add r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x7fffffff",
+          "4": "0x00000002"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080002",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x80000001"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "0864"
+    },
+    {
+      "id": "immediate-negative-eight-bit",
+      "assembly": [
+        "bn.addi r3,r4,-128"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x0000007f"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xffffffff"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "306401"
+    },
+    {
+      "id": "immediate-negative-sixteen-bit",
+      "assembly": [
+        "bg.addi r3,r4,-129"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000081"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080004",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "d864feff"
+    },
+    {
+      "id": "immediate-wide-sign-bit",
+      "assembly": [
+        "bw.addi r3,r0,-2147483648"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080006",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x80000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "906000000001"
+    },
+    {
+      "id": "hard-zero-source",
+      "assembly": [
+        "bn.addi r3,r0,7"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000007"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3060e0"
+    },
+    {
+      "id": "multiply-low-word-wrap",
+      "assembly": [
+        "bn.mul r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000001",
+          "5": "0x00000003"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x80000003"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "64642b"
+    },
+    {
+      "id": "and-immediate",
+      "assembly": [
+        "bn.andi r3,r4,240"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000070"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "34640f"
+    },
+    {
+      "id": "or-wide-sign-bit",
+      "assembly": [
+        "bw.ori r3,r4,0x80000000"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080006",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x92345678"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "986400000001"
+    },
+    {
+      "id": "xor-wide-negative",
+      "assembly": [
+        "bw.xori r3,r4,-1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080006",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xedcba987"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "a864ffffff06"
+    },
+    {
+      "id": "nand",
+      "assembly": [
+        "bn.nand r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xff00ff00",
+          "5": "0x0ff00ff0"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xf0fff0ff"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "60642b"
+    },
+    {
+      "id": "move-negative-tiny",
+      "assembly": [
+        "bt.movi r3,-8"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080002",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xfffffff8"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "0061"
+    },
+    {
+      "id": "move-register",
+      "assembly": [
+        "bt.mov r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x89abcdef"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080002",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x89abcdef"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "0464"
+    },
+    {
+      "id": "compare-equal-negative-immediate",
+      "assembly": [
+        "bn.sfeqi r4,-1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xffffffff"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c04ff"
+    },
+    {
+      "id": "compare-not-equal-negative-immediate",
+      "assembly": [
+        "bn.sfnei r4,-1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xffffffff"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": false
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c24ff"
+    },
+    {
+      "id": "compare-signed-less-than-zero",
+      "assembly": [
+        "bn.sfltsi r4,0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xffffffff"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3d0400"
+    },
+    {
+      "id": "compare-signed-greater-than-zero",
+      "assembly": [
+        "bn.sfgtsi r4,0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xffffffff"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": false
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c8400"
+    },
+    {
+      "id": "compare-unsigned-less-than-sign-extended-immediate",
+      "assembly": [
+        "bn.sfltui r4,-1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "The signed O immediate -1 becomes UINT32_MAX for unsigned comparison.",
+      "code": "3d24ff"
+    },
+    {
+      "id": "compare-unsigned-ge-sign-extended-immediate",
+      "assembly": [
+        "bn.sfgeui r4,-1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": false
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c64ff"
+    },
+    {
+      "id": "compare-signed-minimum",
+      "assembly": [
+        "bn.sfgesi r4,-1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": false
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c44ff"
+    },
+    {
+      "id": "compare-unsigned-sign-boundary",
+      "assembly": [
+        "bn.sfgtui r4,1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3ca480"
+    },
+    {
+      "id": "compare-signed-le-equal",
+      "assembly": [
+        "bn.sflesi r4,7"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000007"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3cc4e0"
+    },
+    {
+      "id": "compare-unsigned-le-equal",
+      "assembly": [
+        "bn.sfleui r4,-1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xffffffff"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3ce4ff"
+    },
+    {
+      "id": "compare-register-signed",
+      "assembly": [
+        "bn.sfges r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000",
+          "5": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": false
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3d8428"
+    },
+    {
+      "id": "compare-register-unsigned",
+      "assembly": [
+        "bn.sfgeu r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000",
+          "5": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3da428"
+    },
+    {
+      "id": "arithmetic-preserves-compare-flag",
+      "assembly": [
+        "bn.sfeqi r4,7",
+        "bn.add r3,r5,r6"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000007",
+          "5": "0xffffffff",
+          "6": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080006",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000000"
+        },
+        "steps": 2,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c04e0606534"
+    },
+    {
+      "id": "conditional-move-true",
+      "assembly": [
+        "bn.sfeqi r6,7",
+        "bn.cmov r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "6": "0x00000007",
+          "4": "0x12345678",
+          "5": "0xabcdef01"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080006",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x12345678"
+        },
+        "steps": 2,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c06e064642a"
+    },
+    {
+      "id": "conditional-move-false",
+      "assembly": [
+        "bn.sfeqi r6,7",
+        "bn.cmov r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "6": "0x00000006",
+          "4": "0x12345678",
+          "5": "0xabcdef01"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080006",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xabcdef01"
+        },
+        "steps": 2,
+        "flag": false
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c06e064642a"
+    },
+    {
+      "id": "shift-left-high-bit",
+      "assembly": [
+        "bn.slli r3,r4,31"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000003"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x80000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "6c64f8"
+    },
+    {
+      "id": "shift-left-zero",
+      "assembly": [
+        "bn.slli r3,r4,0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x89abcdef"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x89abcdef"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "6c6400"
+    },
+    {
+      "id": "logical-right-sign-bit",
+      "assembly": [
+        "bn.srli r3,r4,31"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000001"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "6c64f9"
+    },
+    {
+      "id": "arithmetic-right-negative",
+      "assembly": [
+        "bn.srai r3,r4,31"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xffffffff"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "6c64fa"
+    },
+    {
+      "id": "shift-register",
+      "assembly": [
+        "bn.srl r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000",
+          "5": "0x00000004"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x08000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "60642f"
+    },
+    {
+      "id": "rotate-right-one",
+      "assembly": [
+        "bn.rori r3,r4,1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x80000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "6c6483"
+    },
+    {
+      "id": "rotate-right-zero",
+      "assembly": [
+        "bn.rori r3,r4,0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x89abcdef"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x89abcdef"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "6c6403"
+    },
+    {
+      "id": "rotate-right-register",
+      "assembly": [
+        "bn.ror r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000",
+          "5": "0x0000001f"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000001"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "646429"
+    },
+    {
+      "id": "leading-zeroes-one",
+      "assembly": [
+        "bn.clz r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x0000001f"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3e041d"
+    },
+    {
+      "id": "leading-zeroes-high-bit",
+      "assembly": [
+        "bn.clz r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3e041d"
+    },
+    {
+      "id": "first-one-zero",
+      "assembly": [
+        "bn.ff1 r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000000"
+        },
+        "steps": 1
+      },
+      "basis": "or1ksim-ffs",
+      "note": "",
+      "code": "3e041c"
+    },
+    {
+      "id": "first-one-low-bit",
+      "assembly": [
+        "bn.ff1 r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000001"
+        },
+        "steps": 1
+      },
+      "basis": "or1ksim-ffs",
+      "note": "",
+      "code": "3e041c"
+    },
+    {
+      "id": "first-one-high-bit",
+      "assembly": [
+        "bn.ff1 r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x80000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000020"
+        },
+        "steps": 1
+      },
+      "basis": "or1ksim-ffs",
+      "note": "",
+      "code": "3e041c"
+    },
+    {
+      "id": "swap-bytes",
+      "assembly": [
+        "bn.swab r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x01234567"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x67452301"
+        },
+        "steps": 1
+      },
+      "basis": "bit-permutation",
+      "note": "",
+      "code": "3e041f"
+    },
+    {
+      "id": "reverse-bits",
+      "assembly": [
+        "bn.bitrev r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x01234567"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xe6a2c480"
+        },
+        "steps": 1
+      },
+      "basis": "bit-permutation",
+      "note": "",
+      "code": "3e041e"
+    },
+    {
+      "id": "extend-byte-negative",
+      "assembly": [
+        "bn.extbs r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x12345680"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xffffff80"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3e0419"
+    },
+    {
+      "id": "extend-byte-positive",
+      "assembly": [
+        "bn.extbs r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xabcdef7f"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x0000007f"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3e0419"
+    },
+    {
+      "id": "extend-half-negative",
+      "assembly": [
+        "bn.exths r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x12348000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0xffff8000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3e041b"
+    },
+    {
+      "id": "zero-extend-byte",
+      "assembly": [
+        "bn.extbz r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xdeadbeef"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x000000ef"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3e0418"
+    },
+    {
+      "id": "zero-extend-half",
+      "assembly": [
+        "bn.exthz r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0xdeadbeef"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x0000beef"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3e041a"
+    },
+    {
+      "id": "jump-no-delay-slot",
+      "assembly": [
+        "bn.j target",
+        "bt.movi r3,7",
+        "target:",
+        "bt.movi r4,1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00002222"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080007",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00002222",
+          "4": "0x00000001"
+        },
+        "steps": 2
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "46a000006e0088"
+    },
+    {
+      "id": "backward-jump-step-budget",
+      "assembly": [
+        "bt.j _start"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 3,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 3
+      },
+      "basis": "vendor-gcc-rtl-and-model-step-contract",
+      "note": "",
+      "code": "0c00"
+    },
+    {
+      "id": "branch-immediate-taken",
+      "assembly": [
+        "bn.beqi r3,7,target",
+        "bt.movi r4,5",
+        "target:",
+        "bt.movi r5,6"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000007",
+          "4": "0x00002222"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080007",
+        "registers": {
+          "0": "0x00000000",
+          "4": "0x00002222",
+          "5": "0x00000006"
+        },
+        "steps": 2
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "40e3a0008a00a6"
+    },
+    {
+      "id": "branch-immediate-not-taken",
+      "assembly": [
+        "bn.beqi r3,7,target",
+        "bt.movi r4,5",
+        "target:",
+        "bt.movi r5,6"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000006",
+          "5": "0x00002222"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080005",
+        "registers": {
+          "0": "0x00000000",
+          "4": "0x00000005",
+          "5": "0x00002222"
+        },
+        "steps": 2
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "40e3a0008a00a6"
+    },
+    {
+      "id": "branch-unsigned-negative-immediate",
+      "assembly": [
+        "bg.bgeui r3,-1,target",
+        "bt.movi r4,1",
+        "target:",
+        "bt.movi r5,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x80000000",
+          "5": "0x00002222"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080006",
+        "registers": {
+          "0": "0x00000000",
+          "4": "0x00000001",
+          "5": "0x00002222"
+        },
+        "steps": 2
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "Unsigned comparison uses sign-extended I=-1, not unsigned five-bit 31.",
+      "code": "d1be3600008800a4"
+    },
+    {
+      "id": "branch-signed-register",
+      "assembly": [
+        "bg.bgts r3,r4,target",
+        "bt.movi r5,1",
+        "target:",
+        "bt.movi r6,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0xffffffff",
+          "4": "0x00000001",
+          "6": "0x00002222"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080006",
+        "registers": {
+          "0": "0x00000000",
+          "5": "0x00000001",
+          "6": "0x00002222"
+        },
+        "steps": 2
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "d346460000a800c4"
+    },
+    {
+      "id": "branch-unsigned-register",
+      "assembly": [
+        "bg.bgtu r3,r4,target",
+        "bt.movi r5,1",
+        "target:",
+        "bt.movi r6,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0xffffffff",
+          "4": "0x00000001",
+          "5": "0x00002222"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080008",
+        "registers": {
+          "0": "0x00000000",
+          "5": "0x00002222",
+          "6": "0x00000002"
+        },
+        "steps": 2
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "d3c6460000a800c4"
+    },
+    {
+      "id": "branch-on-flag",
+      "assembly": [
+        "bn.sfeqi r3,7",
+        "bn.bf target",
+        "bt.movi r4,1",
+        "target:",
+        "bt.movi r5,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000007",
+          "4": "0x00002222"
+        },
+        "memory": {}
+      },
+      "steps": 3,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x0008000a",
+        "registers": {
+          "0": "0x00000000",
+          "4": "0x00002222",
+          "5": "0x00000002"
+        },
+        "steps": 3,
+        "flag": true
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c03e0472a00008800a4"
+    },
+    {
+      "id": "branch-on-not-flag",
+      "assembly": [
+        "bn.sfeqi r3,7",
+        "bn.bnf target",
+        "bt.movi r4,1",
+        "target:",
+        "bt.movi r5,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000006",
+          "4": "0x00002222"
+        },
+        "memory": {}
+      },
+      "steps": 3,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x0008000a",
+        "registers": {
+          "0": "0x00000000",
+          "4": "0x00002222",
+          "5": "0x00000002"
+        },
+        "steps": 3,
+        "flag": false
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "3c03e0473a00008800a4"
+    },
+    {
+      "id": "call-next-instruction-link",
+      "assembly": [
+        "bn.jal target",
+        "return_address:",
+        "bt.movi r3,1",
+        "target:",
+        "bt.movi r4,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080005",
+        "registers": {
+          "0": "0x00000000",
+          "9": "0x00080003"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "4a800000680084"
+    },
+    {
+      "id": "wide-call-link",
+      "assembly": [
+        "bw.jal target",
+        "return_address:",
+        "bt.movi r3,1",
+        "target:",
+        "bt.movi r4,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080008",
+        "registers": {
+          "0": "0x00000000",
+          "9": "0x00080006"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "a4001000000000680084"
+    },
+    {
+      "id": "indirect-call-link-source-overlap",
+      "assembly": [
+        "bn.jalr r9",
+        "return_address:"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "9": "0x00080020"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080020",
+        "registers": {
+          "0": "0x00000000",
+          "9": "0x00080003"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "47d148"
+    },
+    {
+      "id": "return-through-link-register",
+      "assembly": [
+        "bn.return"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "9": "0x00080020"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080020",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "47d000"
+    },
+    {
+      "id": "jump-to-unmapped-fetch",
+      "assembly": [
+        "bn.jr r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000000"
+        },
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00000000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-memory-policy",
+      "note": "",
+      "code": "47d218"
+    },
+    {
+      "id": "load-byte-unsigned-unaligned",
+      "assembly": [
+        "bn.lbz r3,1(r4)"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000100"
+        },
+        "memory": {
+          "0x04000100": "12803456"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000080"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "246480"
+    },
+    {
+      "id": "load-half-big-endian",
+      "assembly": [
+        "bn.lhz r3,2(r4)"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000100"
+        },
+        "memory": {
+          "0x04000100": "12348001"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00008001"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "2864c0"
+    },
+    {
+      "id": "load-word-big-endian",
+      "assembly": [
+        "bn.lwz r3,4(r4)"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000100"
+        },
+        "memory": {
+          "0x04000100": "0000000089abcdef"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x89abcdef"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "2c6460"
+    },
+    {
+      "id": "load-negative-word-offset",
+      "assembly": [
+        "bg.lwz r3,-4(r4)"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000104"
+        },
+        "memory": {
+          "0x04000100": "89abcdef"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080004",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x89abcdef"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "cc647fff"
+    },
+    {
+      "id": "store-word-big-endian",
+      "assembly": [
+        "bn.sw 0(r4),r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000100",
+          "3": "0xa1b2c3d4"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04000100": 4
+      },
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "memory": {
+          "0x04000100": "a1b2c3d4"
+        }
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "2c6400"
+    },
+    {
+      "id": "store-half-preserves-other-bytes",
+      "assembly": [
+        "bn.sh 2(r4),r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000100",
+          "3": "0xa1b2c3d4"
+        },
+        "memory": {
+          "0x04000100": "0011223344556677"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04000100": 8
+      },
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "memory": {
+          "0x04000100": "0011c3d444556677"
+        }
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "286440"
+    },
+    {
+      "id": "store-byte-preserves-other-bytes",
+      "assembly": [
+        "bn.sb 3(r4),r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000100",
+          "3": "0xa1b2c3d4"
+        },
+        "memory": {
+          "0x04000100": "0011223344556677"
+        }
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04000100": 8
+      },
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "memory": {
+          "0x04000100": "001122d444556677"
+        }
+      },
+      "basis": "vendor-gcc-rtl",
+      "note": "",
+      "code": "2064c0"
+    },
+    {
+      "id": "unaligned-word-read",
+      "assembly": [
+        "bn.lwz r3,0(r4)"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000001",
+          "3": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x12345678"
+        }
+      },
+      "basis": "model-memory-policy",
+      "note": "",
+      "code": "2c6440"
+    },
+    {
+      "id": "unaligned-half-read",
+      "assembly": [
+        "bn.lhz r3,0(r4)"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000001",
+          "3": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x12345678"
+        }
+      },
+      "basis": "model-memory-policy",
+      "note": "",
+      "code": "286480"
+    },
+    {
+      "id": "unaligned-word-write",
+      "assembly": [
+        "bn.sw 0(r4),r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000002",
+          "3": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x12345678"
+        }
+      },
+      "basis": "model-memory-policy",
+      "note": "",
+      "code": "2c6400"
+    },
+    {
+      "id": "unmapped-word-read",
+      "assembly": [
+        "bn.lwz r3,0(r4)"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04008000",
+          "3": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x12345678"
+        }
+      },
+      "basis": "model-memory-policy",
+      "note": "",
+      "code": "2c6440"
+    },
+    {
+      "id": "unmapped-byte-write",
+      "assembly": [
+        "bn.sb 0(r4),r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04008000",
+          "3": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x12345678"
+        }
+      },
+      "basis": "model-memory-policy",
+      "note": "",
+      "code": "206400"
+    },
+    {
+      "id": "write-code-region",
+      "assembly": [
+        "bn.sw 0(r4),r3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00080000",
+          "3": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x12345678"
+        }
+      },
+      "basis": "model-memory-policy",
+      "note": "",
+      "code": "2c6400"
+    },
+    {
+      "id": "ram-is-non-executable",
+      "assembly": [
+        "bt.addi r0,0"
+      ],
+      "initial": {
+        "pc": "0x04000000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x04000000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-memory-policy",
+      "note": "",
+      "code": "0010"
+    },
+    {
+      "id": "entri-register-order-and-frame",
+      "assembly": [
+        "bn.entri 2,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "9": "0x00080020",
+          "10": "0x11223344"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04007ff0": 16
+      },
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04007ff0"
+        },
+        "steps": 1,
+        "memory": {
+          "0x04007ff0": "00000000000000001122334400080020"
+        }
+      },
+      "basis": "vendor-gcc-gdb-frame-inference",
+      "note": "",
+      "code": "47a440"
+    },
+    {
+      "id": "entri-frame-only",
+      "assembly": [
+        "bn.entri 0,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04007ff8"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-gdb-frame-inference",
+      "note": "",
+      "code": "47a040"
+    },
+    {
+      "id": "reti-restore-and-return",
+      "assembly": [
+        "bn.reti 2,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "1": "0x04007ff0",
+          "9": "0x00080040",
+          "10": "0x00000000"
+        },
+        "memory": {
+          "0x04007ff8": "1122334400080020"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080020",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04008000",
+          "9": "0x00080020",
+          "10": "0x11223344"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-gdb-frame-inference",
+      "note": "",
+      "code": "47b440"
+    },
+    {
+      "id": "rtnei-restore-without-return",
+      "assembly": [
+        "bn.rtnei 2,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "1": "0x04007ff0",
+          "9": "0x00080040",
+          "10": "0x00000000"
+        },
+        "memory": {
+          "0x04007ff8": "1122334400080020"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04008000",
+          "9": "0x00080020",
+          "10": "0x11223344"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-gdb-frame-inference",
+      "note": "",
+      "code": "47c440"
+    },
+    {
+      "id": "entri-reti-restores-original-link",
+      "assembly": [
+        "bn.entri 1,1",
+        "bt.movi r9,7",
+        "bn.reti 1,1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "9": "0x00080020"
+        },
+        "memory": {}
+      },
+      "steps": 3,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080020",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04008000",
+          "9": "0x00080020"
+        },
+        "steps": 3
+      },
+      "basis": "vendor-gcc-gdb-frame-inference",
+      "note": "",
+      "code": "47a880012e47b880"
+    },
+    {
+      "id": "entri-stack-underflow",
+      "assembly": [
+        "bn.entri 1,0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "1": "0x04000000",
+          "9": "0x00080020"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04000000"
+        }
+      },
+      "basis": "model-stack-policy",
+      "note": "",
+      "code": "47a800"
+    },
+    {
+      "id": "entri-high-register-range",
+      "assembly": [
+        "bn.entri 8,0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-jn-register-profile",
+      "note": "",
+      "code": "47a100"
+    },
+    {
+      "id": "multiple-load-2-registers",
+      "assembly": [
+        "bn.mlwz r3,8(r2),0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "2": "0x04000100"
+        },
+        "memory": {
+          "0x04000108": "1122334011223341"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x11223340",
+          "4": "0x11223341"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-multi-rtl",
+      "note": "",
+      "code": "506210"
+    },
+    {
+      "id": "multiple-load-3-registers",
+      "assembly": [
+        "bn.mlwz r4,8(r2),1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "2": "0x04000100"
+        },
+        "memory": {
+          "0x04000108": "112233401122334111223342"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "4": "0x11223340",
+          "5": "0x11223341",
+          "6": "0x11223342"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-multi-rtl",
+      "note": "",
+      "code": "508290"
+    },
+    {
+      "id": "multiple-load-4-registers",
+      "assembly": [
+        "bn.mlwz r4,8(r2),2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "2": "0x04000100"
+        },
+        "memory": {
+          "0x04000108": "11223340112233411122334211223343"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "4": "0x11223340",
+          "5": "0x11223341",
+          "6": "0x11223342",
+          "7": "0x11223343"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-multi-rtl",
+      "note": "",
+      "code": "508250"
+    },
+    {
+      "id": "multiple-load-8-registers",
+      "assembly": [
+        "bn.mlwz r8,8(r2),3"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "2": "0x04000100"
+        },
+        "memory": {
+          "0x04000108": "1122334011223341112233421122334311223344112233451122334611223347"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "8": "0x11223340",
+          "9": "0x11223341",
+          "10": "0x11223342",
+          "11": "0x11223343",
+          "12": "0x11223344",
+          "13": "0x11223345",
+          "14": "0x11223346",
+          "15": "0x11223347"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-multi-rtl",
+      "note": "",
+      "code": "5102d0"
+    },
+    {
+      "id": "multiple-load-base-destination-overlap",
+      "assembly": [
+        "bn.mlwz r4,0(r4),1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x04000100"
+        },
+        "memory": {
+          "0x04000100": "112233445566778899aabbcc"
+        }
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "4": "0x11223344",
+          "5": "0x55667788",
+          "6": "0x99aabbcc"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-gcc-multi-rtl",
+      "note": "",
+      "code": "508480"
+    },
+    {
+      "id": "multiple-store-register-order",
+      "assembly": [
+        "bn.msw 8(r2),r3,2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "2": "0x04000100",
+          "3": "0x11223344",
+          "4": "0x55667788",
+          "5": "0x99aabbcc",
+          "6": "0xddeeff00"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04000108": 16
+      },
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "memory": {
+          "0x04000108": "112233445566778899aabbccddeeff00"
+        }
+      },
+      "basis": "vendor-gcc-multi-rtl",
+      "note": "",
+      "code": "546250"
+    },
+    {
+      "id": "multiple-store-base-source-overlap",
+      "assembly": [
+        "bn.msw 0(r4),r3,1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x11223344",
+          "4": "0x04000100",
+          "5": "0x99aabbcc"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {
+        "0x04000100": 12
+      },
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "memory": {
+          "0x04000100": "112233440400010099aabbcc"
+        }
+      },
+      "basis": "vendor-gcc-multi-rtl",
+      "note": "",
+      "code": "546480"
+    },
+    {
+      "id": "stack-lower-bound-write",
+      "assembly": [
+        "bn.addi r1,r1,-4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "1": "0x04000000"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04000000"
+        }
+      },
+      "basis": "model-stack-policy",
+      "note": "",
+      "code": "30213f"
+    },
+    {
+      "id": "stack-upper-bound-write",
+      "assembly": [
+        "bn.addi r1,r1,4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04008000"
+        }
+      },
+      "basis": "model-stack-policy",
+      "note": "",
+      "code": "302120"
+    },
+    {
+      "id": "stack-misaligned-write",
+      "assembly": [
+        "bn.addi r1,r1,-2"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04008000"
+        }
+      },
+      "basis": "model-stack-policy",
+      "note": "",
+      "code": "30217f"
+    },
+    {
+      "id": "stack-four-byte-aligned-write",
+      "assembly": [
+        "bn.addi r1,r1,-4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080003",
+        "registers": {
+          "0": "0x00000000",
+          "1": "0x04007ffc"
+        },
+        "steps": 1
+      },
+      "basis": "model-stack-policy",
+      "note": "The test model enforces four-byte memory alignment; ABI call boundaries remain eight-byte aligned.",
+      "code": "30213f"
+    },
+    {
+      "id": "trap-zero-register-alias",
+      "assembly": [
+        "bt.movi r0,0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 5,
+      "dumps": {},
+      "expect": {
+        "status": "trap",
+        "pc": "0x00080002",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-opcode-alias-and-model-stop-contract",
+      "note": "",
+      "code": "0000"
+    },
+    {
+      "id": "trap-negative-immediate",
+      "assembly": [
+        "bt.movi r0,-7"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "trap",
+        "pc": "0x00080002",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-opcode-alias-and-model-stop-contract",
+      "note": "",
+      "code": "0009"
+    },
+    {
+      "id": "nop-zero-register-alias",
+      "assembly": [
+        "bt.addi r0,0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080002",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1
+      },
+      "basis": "vendor-opcode-alias",
+      "note": "",
+      "code": "0010"
+    },
+    {
+      "id": "semihost-exit",
+      "assembly": [
+        "bt.addi r0,1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x0000002a"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "exit",
+        "pc": "0x00080002",
+        "registers": {
+          "0": "0x00000000"
+        },
+        "steps": 1,
+        "exit_code": 42
+      },
+      "basis": "model-semihost-contract",
+      "note": "",
+      "code": "0018"
+    },
+    {
+      "id": "privileged-return-alias-rejected",
+      "assembly": [
+        "bt.mov r0,r0"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-unsupported-operation-policy",
+      "note": "",
+      "code": "0400"
+    },
+    {
+      "id": "privileged-enable-alias-rejected",
+      "assembly": [
+        "bt.mov r0,r1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-unsupported-operation-policy",
+      "note": "",
+      "code": "0401"
+    },
+    {
+      "id": "ordinary-zero-register-write-rejected",
+      "assembly": [
+        "bn.add r0,r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000001",
+          "4": "0x00000002"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-jn-register-profile",
+      "note": "",
+      "code": "600324"
+    },
+    {
+      "id": "high-source-register-rejected",
+      "assembly": [
+        "bn.add r3,r17,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-jn-register-profile",
+      "note": "",
+      "code": "607124"
+    },
+    {
+      "id": "high-destination-register-rejected",
+      "assembly": [
+        "bt.movi r17,1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-jn-register-profile",
+      "note": "",
+      "code": "0228"
+    },
+    {
+      "id": "highest-register-rejected",
+      "assembly": [
+        "bn.add r3,r31,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-jn-register-profile",
+      "note": "",
+      "code": "607f24"
+    },
+    {
+      "id": "sdk-r16-explicit-base-register",
+      "assembly": [
+        "bw.ori r16,r0,0x02008000",
+        "bt.mov r3,r16"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 2,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080008",
+        "registers": {
+          "0": "0x00000000",
+          "16": "0x02008000",
+          "3": "0x02008000"
+        },
+        "steps": 2
+      },
+      "basis": "sdk-r16-base-convention",
+      "note": "PeripheralRegs_JN516x.h documents r16 as a reserved 0x02008000 peripheral base; it is outside the compiler allocator pool, but explicit SDK assembly can use it.",
+      "code": "9a00000100400470"
+    },
+    {
+      "id": "sdk-r16-unmapped-mmio-fault",
+      "assembly": [
+        "bg.lwz r3,-32532(r16)"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "16": "0x02008000",
+          "3": "0x12345678"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x12345678"
+        },
+        "error_contains": "unmapped memory"
+      },
+      "basis": "sdk-r16-base-and-model-memory-policy",
+      "note": "Matches the SDK FLASH_REMAP read at 0x020000ec. The instruction/register are valid; this test model deliberately leaves MMIO unmapped.",
+      "code": "cc707701"
+    },
+    {
+      "id": "hardware-divide-rejected",
+      "assembly": [
+        "bn.div r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001",
+          "5": "0x00000002"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-unsupported-operation-policy",
+      "note": "",
+      "code": "64642c"
+    },
+    {
+      "id": "carry-operation-rejected",
+      "assembly": [
+        "bn.addc r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001",
+          "5": "0x00000002"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-unsupported-operation-policy",
+      "note": "",
+      "code": "64642f"
+    },
+    {
+      "id": "dsp-operation-rejected",
+      "assembly": [
+        "bn.abs r3,r4"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001",
+          "5": "0x00000002"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-unsupported-operation-policy",
+      "note": "",
+      "code": "3e4418"
+    },
+    {
+      "id": "hardware-float-rejected",
+      "assembly": [
+        "fn.add.s r3,r4,r5"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "4": "0x00000001",
+          "5": "0x00000002"
+        },
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "model-unsupported-operation-policy",
+      "note": "",
+      "code": "706428"
+    },
+    {
+      "id": "invalid-opcode-rejected",
+      "assembly": [
+        ".byte 0x10"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {},
+        "memory": {}
+      },
+      "steps": 1,
+      "dumps": {},
+      "expect": {
+        "status": "fault",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000"
+        }
+      },
+      "basis": "vendor-opcode-table",
+      "note": "",
+      "code": "10"
+    },
+    {
+      "id": "zero-step-budget",
+      "assembly": [
+        "bt.addi r3,1"
+      ],
+      "initial": {
+        "pc": "0x00080000",
+        "registers": {
+          "3": "0x00000007"
+        },
+        "memory": {}
+      },
+      "steps": 0,
+      "dumps": {},
+      "expect": {
+        "status": "step",
+        "pc": "0x00080000",
+        "registers": {
+          "0": "0x00000000",
+          "3": "0x00000007"
+        },
+        "steps": 0
+      },
+      "basis": "model-step-contract",
+      "note": "",
+      "code": "0078"
+    }
+  ]
+}

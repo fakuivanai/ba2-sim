@@ -1,0 +1,29 @@
+{
+  "or1ksim": {
+    "repository": "https://github.com/openrisc/or1ksim",
+    "commit": "88a125ca5a4c0339ac10f7721c5c86460202324f"
+  },
+  "vendor_binutils": {
+    "repository": "https://github.com/GravisZro/BA2-toolchain",
+    "commit": "077e3c7483dd3af8f4f5a27af5700afdc5211348",
+    "archive": "binutils-2.22-ba-r33675.tar.xz",
+    "sha256": "5d974fa86b83f0b00eea5301c1126f8a6aa98015b8b1db62966a672df332f9e0",
+    "table": "bfd/ba-isa-ba2.c",
+    "table_sha256": "0a5ff737c2549f28f1cf6b73d89eebeae2c97efe50d2b9c38d0dcf4eae13cf5c"
+  },
+  "compiler_port": {
+    "commit": "dae08b1645819b8fd8c13fe4ed8fba5b05fe653f",
+    "gcc": "15.3.0",
+    "gcc_archive_sha256": "fa59c1beef8995f27c4d71c1df227587189315d3e6faff1bb4306e61b0c530eb"
+  },
+  "vendor_runtime": {
+    "release": "20201219",
+    "url": "https://github.com/openlumi/BA2-toolchain/releases/download/20201219/ba-toolchain-20201219.tar.bz2",
+    "sha256": "b1f416489fdc8da29304c87f9374711f406edf1c107df7aeeee765af19f86d8c"
+  },
+  "sdk": {
+    "repository": "https://github.com/devbis/JN-SW-4170",
+    "commit": "78b9f41cedfdffef188ccc79fb47709274c354e6",
+    "sha256": "1a8092283e8011f4371debde8eba50afaf130824988d0ae73dcf824c608eccc8"
+  }
+}
