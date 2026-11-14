@@ -449,6 +449,12 @@ void Machine::syscall() {
 
 void Machine::execute(const Instruction &insn) {
     const auto operation = insn.execution;
+    // Optional atomic contracts are qualified only for the compiler test profile.
+    // Chip rejection is a device-specific qualification policy.
+    if ((operation == "b_aadd" || operation == "b_cmpxchg") &&
+        std::string_view(memory.layout().name) != "compiler") {
+        throw Fault(std::string(insn.name) + " is not qualified for chip profile");
+    }
     const uint32_t current = pc;
     pc += insn.length;
     auto number = [&](char letter) {

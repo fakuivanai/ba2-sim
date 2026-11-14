@@ -63,6 +63,7 @@ def compare(vector, actual):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--simulator', required=True, type=Path)
+    parser.add_argument('--profile', choices=['chip', 'compiler'], default='chip')
     parser.add_argument(
         '--vectors',
         type=Path,
@@ -107,7 +108,8 @@ def main():
         initial = vector['initial']
         expected = vector['expect']
         result_path = output / (name + '.json')
-        command = [str(simulator), '--code', vector['code'], '--pc', initial['pc']]
+        command = [str(simulator), '--profile', args.profile,
+                   '--code', vector['code'], '--pc', initial['pc']]
         for register, value in initial.get('registers', {}).items():
             command.extend(['--register', f'{register}={value}'])
         for address, data in initial.get('memory', {}).items():
@@ -134,6 +136,10 @@ def main():
             record['returncode'] = result.returncode
             actual = json.loads(result_path.read_text())
             differences = compare(vector, actual)
+            if actual.get('profile') != args.profile:
+                differences.append(
+                    f"profile: expected {args.profile!r}, got {actual.get('profile')!r}"
+                )
             expected_returncode = dict(
                 step=0,
                 fault=125,
@@ -160,6 +166,7 @@ def main():
     receipt = dict(
         schema_version=1,
         profile=document['profile'],
+        execution_profile=args.profile,
         vectors_sha256=sha256(args.vectors),
         simulator_sha256=sha256(simulator),
         vector_count=len(records),

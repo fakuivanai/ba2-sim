@@ -73,6 +73,10 @@ def resolve(value, symbols):
 def compare(case, actual, stdout, stderr):
     expected = case['expect']
     differences = []
+    if 'profile' in case and actual.get('profile') != case['profile']:
+        differences.append(
+            f"profile: expected {case['profile']!r}, got {actual.get('profile')!r}"
+        )
     for field in ('status', 'pc', 'steps', 'flag', 'exit_code'):
         if field in expected and actual.get(field) != expected[field]:
             differences.append(f'{field}: expected {expected[field]!r}, got {actual.get(field)!r}')

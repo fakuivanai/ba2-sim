@@ -321,6 +321,8 @@ def build(recipe, forms=None):
             case['expect']['error_contains'] = recipe['fault']
 
     elif kind == 'atomic':
+        case['profile'] = 'compiler'
+        case['expect']['registers']['1'] = 0x44000000
         # Compiler-visible contract from gcc/config/ba/ba-sync.md in the
         # pinned vendor GCC archive; static alias vectors are in atomics.json.
         # https://github.com/GravisZro/BA2-toolchain/blob/077e3c7483dd3af8f4f5a27af5700afdc5211348/gcc-4.7.4-ba-r36379.tar.xz

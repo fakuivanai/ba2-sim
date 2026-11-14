@@ -30,6 +30,6 @@ check-decoder: $(BUILD_DIR)/check-decoder
 
 check: all check-decoder
 	$(PYTHON) tools/check-ba2-vectors.py --simulator $(BUILD_DIR)/ba2-sim --output $(BUILD_DIR)/vectors
-	$(PYTHON) tools/check-ba2-vectors.py --simulator $(BUILD_DIR)/ba2-sim --vectors tests/ba2/atomics.json --output $(BUILD_DIR)/atomics
+	$(PYTHON) tools/check-ba2-vectors.py --simulator $(BUILD_DIR)/ba2-sim --vectors tests/ba2/atomics.json --profile compiler --output $(BUILD_DIR)/atomics
 	$(PYTHON) tools/check-ba2-loader.py --simulator $(BUILD_DIR)/ba2-sim --output $(BUILD_DIR)/loader
 	$(PYTHON) tools/check-ba2-profiles.py --simulator $(BUILD_DIR)/ba2-sim --output $(BUILD_DIR)/profiles

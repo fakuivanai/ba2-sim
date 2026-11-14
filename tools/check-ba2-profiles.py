@@ -75,7 +75,8 @@ def main():
         path.write_bytes(make_elf(segments, **options))
         return path
 
-    def run(name, arguments, status, *, error=None, memory=None, rss_limit_kib=None):
+    def run(name, arguments, status, *, error=None, memory=None, registers=None,
+            flag=None, profile=None, rss_limit_kib=None):
         result_path = output / (name + '.json')
         result_path.unlink(missing_ok=True)
         command = [str(simulator), *map(str, arguments), '--result', str(result_path)]
@@ -83,13 +84,20 @@ def main():
         result = json.loads(result_path.read_text())
         checks = {
             'status': result['status'] == status,
-            'process_status': completed.returncode == (0 if status == 'exit' else 125),
+            'process_status': completed.returncode == (0 if status in {'exit', 'step'} else 125),
         }
         if error is not None:
             checks['diagnostic'] = error in result['error']
         if memory is not None:
             checks['memory'] = all(result['memory'].get(address) == value
                 for address, value in memory.items())
+        if registers is not None:
+            checks['registers'] = all(result['registers'][number] == value
+                for number, value in registers.items())
+        if flag is not None:
+            checks['flag'] = result['flag'] == flag
+        if profile is not None:
+            checks['profile'] = result['profile'] == profile
         maximum_rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
         if rss_limit_kib is not None:
             # This runner targets the same Linux/POSIX host as mmap-backed RAM.
@@ -103,8 +111,8 @@ def main():
         if not record['passed']:
             print(name, json.dumps(record), flush=True)
 
-    # Both profiles use the same ISA. Only the explicit compiler machine has
-    # room beyond the chip's flash and RAM capacities.
+    # Ordinary integer code shares both profiles. The compiler test machine
+    # also has room beyond the chip's flash and RAM capacities.
     run('compiler-large-code', ['--profile', 'compiler', '--pc', '0x0087fffe',
         '--code', EXIT.hex()], 'exit')
     run('chip-large-code-rejected', ['--profile', 'chip', '--pc', '0x0087fffe',
@@ -117,6 +125,30 @@ def main():
     # address would itself prevent the CLI from writing a complete result.
     run('chip-large-ram-rejected', ['--profile', 'chip', '--code', EXIT.hex(),
         '--load', '0x10000000:12345678'], 'fault', error='unmapped')
+
+    # Reuse unchanged vendor-assembled bytes from the static atomic controls.
+    # Profile policy is checked separately from their compiler-only semantics.
+    vector_file = Path(__file__).resolve().parents[1] / 'tests/ba2/atomics.json'
+    atomic_vectors = {vector['id']: vector
+        for vector in json.loads(vector_file.read_text())['vectors']}
+    for operation, vector_id in [('cmpxchg', 'failure-observed'), ('aadd', 'aadd-basic')]:
+        vector = atomic_vectors[vector_id]
+        initial = vector['initial']
+        arguments = ['--code', vector['code'], '--pc', initial['pc'], '--steps', '1']
+        for register, value in initial['registers'].items():
+            arguments.extend(['--register', register + '=' + value])
+        for address, value in initial['memory'].items():
+            arguments.extend(['--load', address + ':' + value])
+        for address, size in vector['dumps'].items():
+            arguments.extend(['--dump', address + ':' + str(size)])
+        run('chip-' + operation + '-unqualified', arguments, 'fault',
+            error='not qualified for chip profile', memory=initial['memory'],
+            registers={3: int(initial['registers']['3'], 0)}, flag=False, profile='chip')
+        expected = vector['expect']
+        run('compiler-' + operation + '-contract', ['--profile', 'compiler', *arguments],
+            'step', memory=expected['memory'],
+            registers={3: int(expected['registers']['3'], 0)},
+            flag=expected['flag'], profile='compiler')
 
     # The BSS starts partway through a page. Its 16 initialized prefix bytes
     # must survive, while widely separated BSS reads remain zero and the

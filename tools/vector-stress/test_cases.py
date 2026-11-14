@@ -93,6 +93,8 @@ class OracleChecks(unittest.TestCase):
             for old, operand, value in ((MASK, 1, 0), (0x7fffffff, 1, 0x80000000)):
                 case = build(dict(kind='atomic', operation='aadd', form='bn.aadd',
                     address=RAM + 0x100, left=old, right=operand, preflag=flag))
+                self.assertEqual(case['profile'], 'compiler')
+                self.assertEqual(case['expect']['registers']['1'], 0x44000000)
                 self.assertEqual(case['expect']['registers']['3'], value)
                 self.assertEqual(case['expect']['memory'][str(RAM + 0x100)], f'{value:08x}')
                 self.assertEqual(case['expect']['flag'], flag)
@@ -102,6 +104,8 @@ class OracleChecks(unittest.TestCase):
             case = build(dict(kind='atomic', operation='cmpxchg', form='bn.cmpxchg',
                 address=RAM + 0x100, left=0x12345678, right=0x89abcdef,
                 expected=0x12345678, preflag=flag))
+            self.assertEqual(case['profile'], 'compiler')
+            self.assertEqual(case['expect']['registers']['1'], 0x44000000)
             self.assertIsNone(case['expect']['registers']['3'])
             self.assertEqual(case['expect']['memory'][str(RAM + 0x100)], '89abcdef')
             self.assertFalse(case['expect']['flag'])
@@ -110,9 +114,17 @@ class OracleChecks(unittest.TestCase):
         case = build(dict(kind='atomic', operation='cmpxchg', form='bn.cmpxchg',
             address=RAM + 0x100, left=MASK, right=0x89abcdef,
             expected=0, preflag=False))
+        self.assertEqual(case['profile'], 'compiler')
+        self.assertEqual(case['expect']['registers']['1'], 0x44000000)
         self.assertEqual(case['expect']['registers']['3'], MASK)
         self.assertEqual(case['expect']['memory'][str(RAM + 0x100)], 'ffffffff')
         self.assertTrue(case['expect']['flag'])
+
+    def test_explicit_profile_must_be_returned_by_adapter(self):
+        case = {'profile': 'compiler', 'expect': {'status': 'step'}}
+        for returned, count in [('compiler', 0), ('chip', 1), (None, 1)]:
+            actual = {'status': 'step', 'profile': returned, 'registers': [0] * 32}
+            self.assertEqual(len(compare(case, actual, b'', b'')), count)
 
     def test_unknown_register_is_required_and_diagnostics_are_nullable(self):
         for expected, actual, count in ((None, None, 0), (None, 0, 1), (0, None, 1)):

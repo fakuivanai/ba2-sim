@@ -81,6 +81,12 @@ The SDK initializes r16 to `0x02008000`; this runner leaves it zero until test
 code initializes it. Accessing its peripheral addresses still faults because
 there are no peripheral models.
 
+Optional `bn.aadd` and `bn.cmpxchg` contracts require explicit `--profile compiler`.
+The chip profile rejects both with a qualification diagnostic. Both instructions
+faulted as illegal in the tested JN5169 runtime context. AADD was tested on
+aligned private RAM. Other products and privilege modes remain unqualified.
+The compiler profile retains the vendor-RTL, single-thread contracts below.
+
 `bn.aadd` adds rA to the word at rB, stores the wrapped 32-bit result in memory
 and rD, and preserves the comparison flag. Its contract follows the vendor
 backend's `sync_new_addsi` RTL. Atomic operations require aligned writable RAM
@@ -114,9 +120,12 @@ a future QEMU or hardware adapter implementing the same result protocol.
 
 The checked NXP SDK and vendor GDB bundle contain no runnable BA2 CPU
 simulator. The available serial programmer emulator executes no instructions.
-These tests therefore do not use an independent vendor CPU oracle. Old and new
-compiler outputs passing the same model are useful differential controls, but
-both can share a model error. No silicon execution has qualified these results.
+The full campaigns therefore use no independent vendor CPU simulator. Old and
+new compiler outputs can share a model error. Separate finite JN5169 hardware
+controls confirmed an inherited trampoline register-preservation defect and its
+new-caller mitigation, and faulted at optional cmpxchg/aadd instructions in the
+observed runtime. These bounded controls do not validate the full ISA or firmware
+behavior; see QUALIFICATION.ba2.md for their scope.
 
 This stage models no interrupts, exceptions beyond stopping on a trap, radio,
 flash controller, retained sleep, cycle timing or firmware boot. It does not
