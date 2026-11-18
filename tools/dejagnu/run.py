@@ -67,7 +67,9 @@ def prepare(arguments):
     source = arguments.source.resolve()
     testsuite = source / 'gcc/testsuite'
     version = (source / 'gcc/BASE-VER').read_text().strip()
-    if version not in {'4.7.4', '15.3.0'}:
+    pinned = {name.removeprefix('gcc-') for name in json.loads((directory / 'sources.json').read_text())
+              if name.startswith('gcc-')}
+    if version not in pinned:
         raise ValueError('source version is not pinned: ' + version)
     prefix = arguments.prefix.resolve()
     worker_prefix = json.loads(arguments.worker_prefix.read_text())
