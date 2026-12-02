@@ -1,4 +1,4 @@
-/* From BA2 GCC port tests/abi, commit dae08b1645819b8fd8c13fe4ed8fba5b05fe653f. */
+/* Adapted from BA2 GCC tests/abi/abi-functions.c at commit eedb24c31540be18cf1ae08b03602b4046685252: https://github.com/fakuivanai/ba2-gcc/blob/eedb24c31540be18cf1ae08b03602b4046685252/tests/abi/abi-functions.c */
 #include "abi-probes.h"
 
 abi_u32 abi_narrow(abi_s8 a, abi_u8 b, abi_s16 c, abi_u16 d, enum abi_signed_enum e)

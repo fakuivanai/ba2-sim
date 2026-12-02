@@ -12,7 +12,8 @@
     "table_sha256": "0a5ff737c2549f28f1cf6b73d89eebeae2c97efe50d2b9c38d0dcf4eae13cf5c"
   },
   "compiler_port": {
-    "commit": "dae08b1645819b8fd8c13fe4ed8fba5b05fe653f",
+    "repository": "https://github.com/fakuivanai/ba2-gcc",
+    "commit": "eedb24c31540be18cf1ae08b03602b4046685252",
     "gcc": "15.3.0",
     "gcc_archive_sha256": "fa59c1beef8995f27c4d71c1df227587189315d3e6faff1bb4306e61b0c530eb"
   },

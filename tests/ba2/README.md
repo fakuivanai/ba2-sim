@@ -45,10 +45,9 @@ _heap_limit symbol; its default 64 KiB stack reservation exceeds this RAM size.
 
 ## Provenance
 
-The ABI fixtures are from the BA2 GCC port tests/abi at commit
-dae08b1645819b8fd8c13fe4ed8fba5b05fe653f. They were originally written for this
-compiler-port task. The remaining local test inputs and driver were written for
-this simulator task.
+The ABI fixtures are adapted from
+[BA2 GCC's tests/abi at commit eedb24c](https://github.com/fakuivanai/ba2-gcc/tree/eedb24c31540be18cf1ae08b03602b4046685252/tests/abi).
+The other test inputs and the driver were written for this simulator.
 
 The three files in gcc/ retain unmodified test bodies from GCC15.3.0's
 gcc.c-torture/execute suite. Each has its upstream source URL. The GCC archive
