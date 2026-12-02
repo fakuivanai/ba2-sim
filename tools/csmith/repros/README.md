@@ -32,8 +32,9 @@ bug.
 At the pinned Csmith commit, packed structures are on by default
 (`src/CGOptions.cpp`), and `src/VariableSelector.cpp` avoids taking the
 address of packed members only as part of the broader `--ccomp` mode. No
-option keeps packed structures while stopping their members' addresses from
-escaping, so the aligned profile passes `--no-packed-struct`. Packed accesses
+option keeps both packed structures and pointers while stopping packed
+members' addresses from escaping; `--no-pointers` drops every pointer. So the
+aligned profile passes `--no-packed-struct`. Packed accesses
 are still covered by the simulator's instruction vectors and the GCC test
 suite.
 

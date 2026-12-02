@@ -23,13 +23,13 @@ step in a new process group of its own and watches the worker:
 
 - it passes SIGTERM, SIGINT and SIGHUP on to that process group;
 - it kills the group if the worker dies;
-- it waits for the step's own process, then kills whatever is left of the
-  group.
+- once the step's own process exits, it sends SIGKILL to the whole group, then
+  gives up its slot.
 
-The supervisor keeps the slot until the group is cleaned up, so a process left
-behind in the group can't keep holding it. A process that moves itself to
-another process group or session escapes this cleanup and can keep the slot it
-inherited, so compilers and simulators must stay in the group they start in.
+It doesn't wait for the other killed processes to finish exiting. A process
+that moves itself to another process group or session escapes this cleanup and
+can keep the slot it inherited, so compilers and simulators must stay in the
+group they start in.
 
 ## Exit codes
 

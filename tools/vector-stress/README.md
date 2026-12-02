@@ -33,11 +33,11 @@ runtime library, so they run once per `--runtime`: twice in this example.
 ## Results
 
 The output directory keeps the exact case list and runner sources, the hashes
-of the tools and runtimes, copies of the simulator, a journal that is only
-ever appended to, progress, and the final summary. A failed case keeps its
-assembly, commands and console output, and its ELF file and expected and
-actual states when it got that far. Never reuse a result directory with
-changed inputs.
+of the tools and runtimes, copies of the simulator, a journal that each
+finished result is appended to, progress, and the final summary. A failed
+case keeps its assembly, commands and console output, and its ELF file and
+expected and actual states when it got that far. Never reuse a result
+directory with changed inputs.
 
 After an interruption, run the same command again with `--resume`. The runner
 checks the case list, its own Python sources, the tools, the runtime archives

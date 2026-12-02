@@ -78,9 +78,11 @@ the simulator wrote a result.
 - Unsupported instructions, loader failures, instruction limits and timeouts
   are UNRESOLVED, so a test that expects a nonzero exit can't pass on an
   unfinished run.
-- Traps, accesses outside memory, unaligned accesses, writes to read only
-  memory, and nonzero exits are FAIL. Reading read only memory is allowed. GCC's
-  expected failure rules then apply as usual.
+- Once the program is running, traps, accesses outside memory, unaligned
+  accesses, writes to read only memory, and nonzero exits are FAIL. Reading
+  read only memory is allowed. GCC's expected failure rules then apply as
+  usual. A fault before the program starts, while loading it, stays
+  UNRESOLVED.
 - The simulator's own reason for stopping stays in the run's ledger.
 - Programs can't use host files, arguments or redirected input.
 

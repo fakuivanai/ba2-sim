@@ -76,23 +76,24 @@ BA2, so its mismatches say nothing about the compilers; see
 [`repros/README.md`](repros/README.md). The aligned profile runs seed 8 again,
 with its own settings, rather than skipping it.
 
-Each program has at most four functions, blocks three deep and expressions of
-complexity six. These limits are set up front, not chosen after seeing
-results. Seeds 1 to 1,000 are the default range. Every seed in the range is
-attempted, and none is replaced when it fails, times out or reaches the
+Each program has at most four functions besides `main`, blocks three deep and
+expressions of complexity six. These limits are set up front, not chosen after
+seeing results. Seeds 1 to 1,000 are the default range. Every seed in the range
+is attempted, and none is replaced when it fails, times out or reaches the
 instruction limit. A seed whose generation fails, or whose host reference
 times out, doesn't run all of its builds; see below.
 
-The host runs each program at `-O0` and `-O2`. When the two checksums agree,
-they become the expected result for the twelve BA2 builds. When they don't, or
-the host run fails, the BA2 builds still run, recorded as having no reference
-rather than as passing. The reference must be a 32 bit build: Csmith's
+In the two portable profiles, the host runs each program at `-O0` and `-O2`;
+the `ba-abi` profile, below, doesn't use the host. When the two host checksums
+agree, they become the expected result for the twelve BA2 builds. When they
+don't, or the host run fails, the BA2 builds still run, recorded as having no
+reference rather than as passing. The reference must be a 32 bit build: Csmith's
 `--int-size 4` changes what it generates but not how a 64 bit host compiler
 promotes long constants.
 
-When both host runs time out there is no checksum to compare with. The runner
-keeps both timeouts, runs only the two native `-O0` builds on the simulator to
-see whether they finish, for up to one million instructions by default
+When both host runs of a portable profile program time out, there is no
+checksum to compare with. The runner keeps both timeouts, runs only the two
+native `-O0` builds on the simulator to see whether they finish, for up to one million instructions by default
 (`--reference-probe-steps`), and records the other ten builds as
 `not_run_reference_timeout` without building them. Such a seed is neither
 replaced nor counted as passing. A seed whose generation failed records its
