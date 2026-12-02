@@ -1,40 +1,57 @@
-# Shared campaign worker
+# Campaign worker
 
-`worker.py` leases one of two slots around an expensive leaf process. Nested
-worker calls inherit the same open lock descriptor and execute under that
-lease. Put the timeout command inside the worker invocation so queue time does
-not count against the leaf's budget.
+`worker.py` runs one costly step, such as a compile or a simulator run, while
+holding one of two slots, so cooperating campaigns never run more than two
+steps at once.
 
-The controller forks a supervisor before starting a leaf. The supervisor owns
-the leaf's new process group and watches the controller lifetime pipe. It
-forwards SIGTERM, SIGINT and SIGHUP requests, kills the group if the controller
-dies, and kills remaining group members when the immediate child exits. A
-normal driver exit therefore cannot leave a same-group descendant holding its
-inherited lease. Descendants that deliberately create a different process
-group or session are outside this cleanup contract. Campaign compilers and
-simulators must remain in the owned process group.
+The campaign tools take it through `--worker-prefix`: a JSON file holding the
+worker's command line, ending in `--` (the [main README](../../README.md#testing-a-compiler)
+shows how to write it). Some rules:
 
-Only expensive leaves receive a lease. Do not wrap a whole coordinator. All
-campaigns must use the same slot directory. Leaf processes run at nice 10 or
-their inherited lower priority. The supervisor retains the lease through group
-cleanup; nested workers do not add start/finish events.
+- Wrap only the costly steps, never a whole campaign.
+- All campaigns must use the same slot directory.
+- Put a step's timeout inside the worker, so time spent waiting for a slot
+  doesn't count against it.
+- A worker started from inside a step that already holds a slot uses that slot
+  instead of taking another, and records no extra start or finish.
+- Steps run at nice 10, or at a lower priority they inherit.
 
-The wrapper returns the immediate child's exit code, or 128 plus its terminating
-signal. A controller SIGTERM reaches the leaf and normally returns 143 if the
-leaf uses its default signal handler. Fork, launch or supervisor-result failures
-return 125 and record an error. Controller SIGKILL has no observable wrapper
-return code; its supervisor records cleanup and a finish with returncode -9.
-Both start and finish records use the controller PID, including a finish written
-by its surviving supervisor. Normal signal termination remains negative in the
-JSON event and becomes 128 plus the signal at the wrapper's process boundary.
+## Cleaning up
+
+Before starting a step, the worker forks a supervisor. The supervisor runs the
+step in a new process group and watches the worker:
+
+- it passes SIGTERM, SIGINT and SIGHUP on to the step;
+- it kills the group if the worker dies;
+- when the step exits, it kills whatever is left of the group.
+
+So nothing a step leaves behind can keep holding its slot. The supervisor keeps
+the slot until the group is cleaned up. A process that moves itself to another
+process group or session escapes this, so compilers and simulators must stay in
+the group they start in.
+
+## Exit codes
+
+The worker exits with the step's code, or 128 plus the signal that ended it:
+143 for a SIGTERM the step doesn't handle. It exits with 125, and records an
+error, when forking, launching or the supervisor fails. If the worker itself is
+killed with SIGKILL it can't exit with anything, but the supervisor records the
+cleanup and a finish with return code -9.
+
+The start and finish records both carry the worker's PID, including a finish
+the supervisor writes. In these JSON records a step ended by a signal has the
+negative signal number as its return code; only the worker's own exit code
+adds 128.
+
+## Tests
 
 ```sh
 python3 tools/campaign/check-worker.py --worker tools/campaign/worker.py \
-    --output "$LIFECYCLE_RECEIPT"
+    --output "$WORKER_TEST_OUTPUT"
 ```
 
-The regression uses temporary isolated slots and tiny leaves. It checks actual
-two-slot concurrency, inheritance, timeout cleanup, signal forwarding, normal
-descendant cleanup, controller death during launch, fork and launch failures,
-and event pairing. Linux `/proc` supplies process-state observations. It
-preserves no production PIDs and does not use the real campaign slot directory.
+This uses temporary slots and tiny steps, never the real slot directory. It
+checks that two steps really run at once, slot inheritance, cleanup after a
+timeout, signal forwarding, cleanup of leftover processes, the worker dying
+while launching a step, fork and launch failures, and that start and finish
+records pair up. It reads process states from Linux `/proc`.

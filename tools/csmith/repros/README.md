@@ -1,13 +1,14 @@
-# Packed-member alignment prerequisite
+# Packed member alignment
 
-`seed8-packed-address.c` is a diagnostic negative example reduced from the
-original Csmith seed8 population. It isolates the original packed S0 layout,
-whose size is29 and f2 offset is3. Taking the address of such a field as a
-`uint32_t*` loses its packed-member access semantics; the pointed-to address
-must satisfy the ordinary four-byte integer alignment before dereferencing it.
+`seed8-packed-address.c` is reduced from seed 8 of the `portable` Csmith
+profile. It is an example of what that profile can generate, not a test with
+an expected result.
 
-The diagnostic deliberately places that field at an address congruent to1
-modulo4. Host alignment sanitization reports the misaligned store:
+The program has the original packed structure `S0`, 29 bytes long with member
+`f2` at offset 3. Taking the address of `f2` as a `uint32_t *` drops the
+packed access rules, so that pointer must be four byte aligned before it is
+used. The program deliberately puts the member at an address that is 1 more
+than a multiple of 4. The host's alignment sanitizer reports the store:
 
 ```sh
 cc -O0 -g -fsanitize=alignment -fno-sanitize-recover=alignment \
@@ -15,24 +16,24 @@ cc -O0 -g -fsanitize=alignment -fno-sanitize-recover=alignment \
 "$BUILD_OUTPUT/alignment"
 ```
 
-It is not a test with a defined expected value after the store. Compile with
-`-DMEASURE_ONLY` to report the layout and pointer alignment without executing
-the invalid access.
+With `-DMEASURE_ONLY` it only prints the layout and the pointer's alignment,
+without the invalid store.
 
-The original, uninstrumented seed8 native O2 ELF placed g_137 at0x04000281;
-g_137[1][0].f2 therefore has address0x040002a1. Its word store at PC0x00081241
-encodes the aligned absolute address0x040002a0. The same source's old LTO ELF
-placed g_137 at0x04000658, making that field naturally aligned. Raw global-memory
-dumps show the resulting neighboring-field corruption only in the native case.
-These are retained as alignment-sensitive workload observations, not relabeled
-as a passing compiler test or as a demonstrated BA2 emulator defect.
+In the original seed 8 program, built natively at `-O2` for BA2, `g_137` was
+at `0x04000281`, so `g_137[1][0].f2` was at `0x040002a1`. The word store at
+`0x00081241` encodes the aligned address `0x040002a0`, and the memory dumps
+show the neighboring member overwritten. The vendor compiler's LTO build put
+`g_137` at `0x04000658`, where the member is aligned, and nothing was
+overwritten. These results are kept as an example of alignment sensitive
+code, not counted as a compiler pass or as a simulator bug.
 
-At the pinned generator commit, `packed_struct(true)` is the default in
-`src/CGOptions.cpp`. `src/VariableSelector.cpp` only avoids packed-field
-addresses as part of the broader `--ccomp` policy. There is no separate exposed
-switch to retain packed structures while preventing all escaped packed-member
-addresses. The strict-alignment campaign therefore uses `--no-packed-struct`;
-direct packed-access coverage remains in the simulator vectors and GCC suite.
+At the pinned Csmith commit, packed structures are on by default
+(`src/CGOptions.cpp`), and `src/VariableSelector.cpp` avoids taking the
+address of packed members only as part of the broader `--ccomp` mode. No
+option keeps packed structures while stopping their members' addresses from
+escaping, so the aligned profile passes `--no-packed-struct`. Packed accesses
+are still covered by the simulator's instruction vectors and the GCC test
+suite.
 
-Generator source:
+Csmith source:
 https://github.com/csmith-project/csmith/tree/0cdc710315cfee9035e22ef4363ca479270d1934

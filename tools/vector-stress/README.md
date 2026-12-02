@@ -1,13 +1,17 @@
-# Generated instruction campaign
+# Generated instruction tests
 
-The generator creates deterministic specified-state cases from the unchanged
-vendor BA2 encoding table. Expected arithmetic uses Python integers. Branches,
-memory accesses, frame operations and runtime calls use the pinned vendor
-RTL/ABI evidence. Cases that exercise only the simulator's policy say so in
-their `basis` field. Passing these cases does not qualify silicon behavior.
-Each instruction family keeps the first twelve fixed boundary operand pairs,
-then alternates seeded 32-bit random pairs with Cartesian boundary pairs.
-The ordinary 12,000-case budget therefore exercises seed-dependent operands.
+`generate.py` makes instruction test cases from the vendor's unchanged BA2
+encoding table. Each case sets up a machine state, runs one instruction
+sequence and states the expected result. Expected arithmetic comes from
+Python's integers; branches, memory accesses, frame operations and runtime
+calls follow the vendor GCC backend and ABI. Cases that only test a choice of
+this simulator say so in their `basis` field. Passing them says nothing about
+the chip itself.
+
+For each instruction family, the generator first uses twelve fixed boundary
+operand pairs, then alternates random 32 bit pairs from the seed with
+combinations of boundary values. So the usual 12,000 cases do depend on the
+seed.
 
 ```sh
 python3 -m unittest discover -s tools/vector-stress -p 'test_*.py'
@@ -20,44 +24,49 @@ python3 tools/vector-stress/run.py --manifest "$CASES/cases.jsonl" \
     --output "$RESULTS"
 ```
 
-Every assembler, linker, runtime lookup and simulator invocation acquires a
-shared worker lease. Use the same two-slot prefix as other campaigns. Leaf
-timeouts begin after the lease is acquired. Runtime division cases execute
-once for each supplied library, adding one execution for each division case
-when the two libraries in this example are supplied.
+Every assembler, linker, runtime lookup and simulator run goes through the
+shared [worker](../campaign/README.md), with the same slots as the other
+campaigns; timeouts start once a step has a slot. Division cases call the
+runtime library, so they run once per `--runtime`: twice in this example.
 
-The result directory contains the exact manifest and runner sources, tool and
-runtime hashes, simulator snapshots, an append-only execution journal, progress
-and the final receipt. Every failed case preserves its assembly, ELF, expected
-state, actual state, commands and console output. Do not overwrite an existing
-population with changed inputs.
+## Results
 
-Repeat the identical command with `--resume` after an interruption. The runner
-verifies the manifest, Python sources, tools, runtime archives and linker script.
-It retains completed records, including failures, and executes only missing
-case/runtime pairs. It rejects duplicate records or records outside the pinned
-population. If the last JSON record was interrupted, it saves those exact bytes
-to an `interrupted-journal-tail-*.bin` file before removing that incomplete tail.
-Corruption in a completed line stops recovery. A changed test budget or limit
-requires a new result directory.
+The output directory keeps the exact case list and runner sources, the hashes
+of the tools and runtimes, copies of the simulator, a journal that is only
+ever appended to, progress, and the final summary. A failed case keeps its
+assembly, ELF, expected and actual states, commands and console output. Never
+reuse a result directory with changed inputs.
 
-Coverage fields distinguish declared handlers, targeted forms, completed
-execution and decoder attempts in faulting cases. An unsupported instruction
-rejected as expected is a passing rejection check, not an implemented
-instruction. The frozen initial-model campaign has 250 decoded raw forms,
-144 ordinary forms with execution handlers and 106 explicit rejection forms.
-The current generator separately targets 146 ordinary forms with execution
-handlers and 104 explicit rejection forms. Positive `bn.aadd` cases check the
-wrapped sum in aligned writable RAM and rD while preserving comparison F.
-`bn.cmpxchg` cases check memory replacement and F=false on success, with rD
-explicitly `null` because its success value is unconstrained by the evidenced
-vendor emitter. A mismatch preserves memory, returns its old value in rD and
-sets F=true. These are partial single-thread compiler contracts. Fixed-register
-generated cases complement the separate static alias vectors; neither implies
-concurrency or memory ordering. Arithmetic carry and overflow flags remain
-outside the model. Closed-descriptor syscall setup uses a width-safe 32-bit
-load, including unsupported syscall 999.
+After an interruption, run the same command again with `--resume`. The runner
+checks the case list, its own Python sources, the tools, the runtime archives
+and the linker script; keeps every finished result, failures included; and
+runs only the missing cases. It refuses duplicate results or results for cases
+that aren't in the list. If the last journal line was cut off, it saves those
+bytes to an `interrupted-journal-tail-*.bin` file before dropping them; damage
+anywhere else stops it. A changed limit needs a new result directory.
 
-Keep the frozen initial-model population and its failures unchanged. Testing a
-corrected fixture, changed generator or later model requires a separate result
-directory with its own input hashes.
+## Coverage
+
+The results tell apart the instructions with a handler, the forms a case
+targets, the cases that ran to completion, and what the decoder saw in cases
+that faulted. An unsupported instruction rejected as expected passes as a
+rejection check; it doesn't mean the instruction is implemented.
+
+- The first, frozen population covers 250 decoded forms: 144 with handlers and
+  106 rejected.
+- The current generator targets 146 forms with handlers and 104 rejected.
+
+`bn.aadd` cases check the wrapped sum in memory and in rD, on aligned writable
+RAM, and that the comparison flag is unchanged. `bn.cmpxchg` cases check that
+memory is replaced and the flag is cleared on success, with rD recorded as
+`null`, because the vendor backend leaves its value after success
+unconstrained; on a mismatch memory is unchanged, rD gets the old value and the
+flag is set. Both follow the vendor backend for one thread only. These cases,
+with their fixed registers, add to the separate vectors that check register
+aliasing; neither says anything about concurrency or memory ordering. The
+carry and overflow flags aren't modeled. The system call cases use a 32 bit
+load to set up a closed descriptor, including the unsupported call 999.
+
+Keep the frozen first population and its failures as they are. A corrected
+case, a changed generator or a newer simulator gets its own result directory,
+with its own input hashes.

@@ -1,17 +1,21 @@
-# Csmith compiler campaign
+# Csmith campaign
 
-This runs an immutable Csmith generator, preserves each generated source, and
-compares GCC 4.7.4 and the BA2 GCC 15 port at O0, Os and O2, both natively and
-with slim LTO. LTO uses one job. Every generator, compiler, linker, host program
-and simulator process obtains a lease from the shared two-worker wrapper.
-The timeout runs inside the lease, so queue time cannot consume a test's limit.
+This generates random C programs with Csmith, keeps every generated source,
+and builds each one with the vendor GCC 4.7.4 and with BA2 GCC (15.3 for the
+recorded campaign) at `-O0`, `-Os` and `-O2`, as native code and with slim
+LTO, then compares their output on the simulator with the same program built
+for the host. LTO uses one job. Every generator, compiler, linker, host
+program and simulator run goes through the shared [worker](../campaign/README.md),
+with its timeout inside, so waiting for a slot doesn't use up a test's time.
 
-Csmith is pinned to
-[0cdc710315cfee9035e22ef4363ca479270d1934](https://github.com/csmith-project/csmith/tree/0cdc710315cfee9035e22ef4363ca479270d1934),
-which reports version 2.4.0. Its generated C and runtime headers stay
-unmodified. The copied runtime headers retain Csmith's notices and their hashes
-are recorded in `generator.json`. Build products stay outside this repository;
-`prepare.py` does not install system packages or write to the source tree.
+## Setting up
+
+Csmith is pinned to commit
+[0cdc710](https://github.com/csmith-project/csmith/tree/0cdc710315cfee9035e22ef4363ca479270d1934),
+which reports version 2.4.0. Its generated C and runtime headers are used
+unchanged; the copied headers keep Csmith's notices, and `generator.json`
+records their hashes. Building it needs a host C++ compiler, CMake and m4, and
+runs as one step. Nothing is installed or written to the source tree.
 
 ```sh
 git clone https://github.com/csmith-project/csmith "$CSMITH_SOURCE"
@@ -20,8 +24,10 @@ python3 tools/csmith/prepare.py --source "$CSMITH_SOURCE" \
   --output "$GENERATOR_OUTPUT" --worker-prefix "$WORKER_PREFIX_JSON"
 ```
 
-For a C32 reference, use a host GCC with its x86-32 code generator, existing
-x86-32 GNU libc/libgcc files, and the vendor's unmodified newlib C headers:
+The host reference has to be a 32 bit build, so `int`, `long` and pointers
+have BA2's sizes. Use a host GCC that can generate 32 bit x86 code, the host's
+existing 32 bit C library and libgcc, and the vendor's unchanged newlib C
+headers:
 
 ```sh
 python3 tools/csmith/prepare_host32.py --compiler "$HOST_GCC" \
@@ -30,19 +36,15 @@ python3 tools/csmith/prepare_host32.py --compiler "$HOST_GCC" \
   --output "$HOST_REFERENCE" --worker-prefix "$WORKER_PREFIX_JSON"
 ```
 
-Prepare this reference before starting a portable campaign. The runner requires
-its manifest and validates the recorded compiler, runtime and C header hashes.
-The preparer executes
-a native Linux32 probe with static assertions for byte, short, int, long,
-pointer and long-long widths, and signed char. It records runtime/header
-hashes and observed 64-bit alignment. It needs no package installation.
-Newlib supplies ordinary C declarations; the program executes against native
-x86-32 libc and libgcc. Generated Csmith programs in this profile only use
-ordinary integer, memory and printf interfaces, not OS-specific structure
-interfaces. The little-endian host still differs from BA2's data layout;
-the portable profile hashes typed values rather than object representations.
+This runs a small 32 bit probe that checks the sizes of `char`, `short`,
+`int`, `long`, `long long` and pointers, and that `char` is signed, and records
+the hashes of the runtime and headers and the alignment of 64 bit values.
+Newlib supplies the declarations and the host's C library runs the program;
+the generated programs only use integers, memory and `printf`. The host is
+little endian while BA2 is big endian, so the default profile hashes typed
+values rather than raw bytes.
 
-Run the campaign with the prepared reference:
+## Running
 
 ```sh
 python3 tools/csmith/campaign.py --generator "$GENERATOR_OUTPUT/generator.json" \
@@ -52,100 +54,104 @@ python3 tools/csmith/campaign.py --generator "$GENERATOR_OUTPUT/generator.json" 
   --output "$CAMPAIGN_OUTPUT" --seed-start 1 --count 1000
 ```
 
-The prefix file is a JSON argv array ending in `--`, for example the Python
-interpreter, `tools/campaign/worker.py`, `--slots`, the shared slot directory,
-then `--`. Use the same slot directory as the other stress campaigns. The
-generator build uses host C++, CMake and m4 and builds serially under one lease.
+The worker file is the one the main README describes; use the same slot
+directory as the other campaigns. The runner checks the host reference's
+recorded compiler, runtime and header hashes before it starts.
 
-## Inputs and comparison rules
+## What it generates and compares
 
-The default `portable-aligned` profile sets the generator's int and pointer
-sizes to four bytes and excludes unions, bitfields and packed structures before
-selecting any seeds. It avoids target-layout and inactive-union representation
-differences, and escaped packed-member pointers that may be misaligned on BA2.
-It retains structures, arrays, pointers, volatile accesses and 64-bit integer
-arithmetic. Csmith's ordinary safety wrappers remain enabled; no compiler
-overflow or aliasing flags are weakened.
+The default profile, `portable-aligned`, makes `int` and pointers four bytes
+and leaves out unions, bitfields and packed structures, decided before any
+seed is chosen. That avoids differences in target layout and inactive union
+members, and pointers to packed members that BA2 can't access unaligned. It
+keeps structures, arrays, pointers, volatile accesses and 64 bit arithmetic,
+and Csmith's usual safety wrappers. No compiler option that relaxes overflow
+or aliasing rules is used.
 
-The earlier `portable` profile remains available unchanged for reproducing its
-alignment-sensitive population. It excludes unions and bitfields but retains
-Csmith's default packed structures. Seed8 from that population takes a
-`uint32_t*` to a packed field whose native BA2 address is not four-byte aligned.
-Its mismatches remain recorded separately; they are not compiler-correctness
-evidence for a well-defined strict-alignment program. See `repros/README.md`.
-The aligned campaign includes that seed number again with its explicitly
-different generator settings, rather than dropping it from the seed interval.
+The older `portable` profile is still there, unchanged, to reproduce its
+results. It leaves out unions and bitfields but keeps packed structures. Its
+seed 8 takes a `uint32_t *` to a packed member that isn't four byte aligned on
+BA2, so its mismatches say nothing about the compilers; see
+[`repros/README.md`](repros/README.md). The aligned profile runs seed 8 again,
+with its own settings, rather than skipping it.
 
-The generator bounds each program to four functions, block depth three and
-expression complexity six. These are recorded resource bounds, not a list of
-programs selected after observing results. Every configured seed is attempted.
-The default fixed seed interval is 1 through 1000. No seed is replaced when it
-fails, times out or reaches the model's instruction limit.
+Each program has at most four functions, blocks three deep and expressions of
+complexity six. These limits are set up front, not chosen after seeing
+results. Every seed from 1 to 1,000 is run, and none is replaced when it fails,
+times out or reaches the instruction limit.
 
-Each portable input runs on the host at O0 and O2. Those checksums must agree
-before they become an expected result for the twelve BA2 configurations. A
-host disagreement or failure remains explicit, and the BA2 executions still
-run with an unavailable oracle rather than being called passes.
-Use an ILP32 reference for this requirement: `--int-size 4` controls generation
-but does not change a native LP64 compiler's long-literal promotions. An LP64
-host observation alone is insufficient to classify a later C32 discrepancy.
+The host runs each program at `-O0` and `-O2`. When the two checksums agree,
+they become the expected result for the twelve BA2 builds. When they don't, or
+the host run fails, the BA2 builds still run, recorded as having no reference
+rather than as passing. The reference must be a 32 bit build: Csmith's
+`--int-size 4` changes what it generates but not how a 64 bit host compiler
+promotes long constants.
 
-If both host executions time out, no checksum oracle exists. The runner keeps
-both limits, attempts only old/new native O0 termination probes capped at one
-million instructions, and records the remaining ten configurations as
-`not_run_reference_timeout`. It does not reroll that seed or count those records
-as passing executions. Larger-budget revisits remain separate recorded runs.
+When both host runs time out there is no checksum to compare with. The runner
+keeps both timeouts, runs only the two native `-O0` builds on the simulator for
+up to one million instructions to see whether they finish, and records the
+other ten builds as `not_run_reference_timeout`. Such a seed is neither
+replaced nor counted as passing. Runs with larger limits are recorded
+separately.
 
-`--profile ba-abi` preserves the generator's union and bitfield defaults. It
-records host observations but compares BA2 results with the old compiler's O0
-native result because the host has a different data layout. This is a
-same-model differential control, not independent validation of the emulator.
-Pass both profile arguments to plan both sets explicitly.
+`--profile ba-abi` keeps Csmith's default unions and bitfields. Since the
+host's layout differs, it compares the BA2 builds with the vendor compiler's
+native `-O0` result instead of the host. That compares the two compilers on
+the same simulator; it doesn't check the simulator. To run both profiles, pass
+both.
 
-The target uses the unmodified vendor crt0 and C library, matching libgcc,
-and empty `_init`/`_fini` hooks for these C programs. `link.ld` selects the
-simulator's `compiler` profile: 8 MiB of flash at 0x00080000 and 1 GiB of RAM
-at 0x04000000, with SP at 0x44000000. It does not represent JN5169 capacity.
+The programs use the vendor's unchanged `crt0` and C library, the matching
+libgcc, and empty `_init` and `_fini`. `link.ld` uses the simulator's
+`compiler` profile: 8 MiB of flash at `0x00080000`, 1 GiB of RAM at
+`0x04000000` and the stack at `0x44000000`, which is not the JN5169's memory.
 
-## Records, continuation and failures
+## Records
 
-`campaign.json` records seeds, generator settings, header/source hashes and
-compiler identities. Each input records its source hash, generator command,
-host commands and checksums. Every target configuration retains its compile
-and link commands, ELF and hash, simulator identity, checksum, instruction
-coverage and error or limit. `commands.jsonl` retains exact leaf commands and
-exit statuses. Summaries count every planned and completed configuration.
-They separately count actual target execution attempts, passing comparisons
-and configurations left unexecuted. A completed outcome record may describe a
-limit or explicit not-run reason; it is not necessarily an executed comparison.
+- `campaign.json` records the seeds, generator settings, header and source
+  hashes, and the compilers.
+- Each program records its source hash, the generator command, and the host
+  commands and checksums.
+- Each BA2 build keeps its compile and link commands, its ELF and hash, the
+  simulator's identity, the checksum, the instructions it ran, and any error
+  or limit it hit.
+- `commands.jsonl` keeps every command and its exit status.
 
-The runner resumes completed inputs and configurations in the same output
-directory. Changed generator/compiler inputs require a new directory.
-`--stage prepare` generates inputs and host references only. A concurrent
-`--stage target --wait-inputs` process can consume those inputs through the same
-worker leases. Neither coordinator reserves a slot while waiting for work.
+The summaries count every planned and finished build, and separately the
+simulator runs, the passing comparisons and the builds not run. A finished
+build can record a limit or a reason it didn't run, so it isn't necessarily a
+comparison.
 
-After a simulator fix, `--stage target --replay` reuses the saved ELFs. Previous
-execution receipts and logs stay in each configuration's history. The stable
-simulator path may be an atomically updated symlink to an immutable model file.
-Every execution resolves it once, hashes and executes that immutable file, and
-records its returned source build ID. Earlier configurations retain their own
-model identities until explicitly replayed. `--pause-file PATH` finishes the
-current seed and exits75 before starting another when that file exists.
-Target-only continuation validates the saved source hash. Replay validates the
-saved ELF hash and removes the current receipt after preserving its history,
-before replacing execution logs, so an interrupted replay cannot leave a stale
-passing receipt beside partial outputs. Profiles may be selected only once.
+## Resuming and replaying
 
-Instruction limits and timeouts are separate result classes, and a failed
-configuration is never silently removed from the planned matrix. Reduce a
-checksum mismatch or fault from its retained source and exact command, then
-rerun the reduced reproducer and the original matrix.
+The runner picks up where it stopped in the same output directory; a changed
+generator or compiler needs a new one. `--stage prepare` only generates the
+programs and host references, and a second runner with
+`--stage target --wait-inputs` can build and run them as they appear, sharing
+the same slots. Neither holds a slot while it waits.
 
-Passing this campaign validates those programs on the software model. It does
-not supply an independent BA2 CPU oracle, timing tests or hardware qualification.
+After a simulator fix, `--stage target --replay` runs the saved ELF files
+again. The earlier results and logs stay in each build's history. The
+simulator path may be a symlink that is swapped to a new build: each run
+resolves it once, hashes that file, runs it and records its fingerprint, and
+results keep the simulator they ran on until they are replayed.
+`--pause-file PATH` makes the runner finish the current seed and exit with 75
+when that file exists.
 
-Run `python3 tools/csmith/test_campaign.py` to check host-contract enforcement,
-duplicate-profile rejection, target source validation, replay ELF integrity
-and interruption recovery. These tests use temporary files and mocked leaf
-commands; they do not execute a compiler or generated test program.
+Continuing a target stage checks the saved source hash, and a replay checks the
+saved ELF hash. A replay moves the current result into the history before
+replacing the logs, so an interrupted replay can't leave an old pass next to
+new partial output. Each profile may be selected only once.
+
+Instruction limits and timeouts are recorded as their own kinds of result, and
+a failed build is never dropped from the plan. To investigate a mismatch or a
+fault, reduce the saved source with its exact command, then run the reduced
+program and the original builds again.
+
+Passing this campaign means those programs behave the same on the simulator.
+It isn't a check against real BA2 hardware or timing.
+
+`python3 tools/csmith/test_campaign.py` tests the runner itself: the host
+reference checks, rejecting a profile given twice, checking target sources,
+the ELF checks on replay, and recovering from an interruption. It uses
+temporary files and stand in commands, and doesn't run a compiler or a
+generated program.
