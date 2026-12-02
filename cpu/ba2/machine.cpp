@@ -2,8 +2,8 @@
  * BA2 execution adaptation of OpenRISC integer operations in
  * https://github.com/openrisc/or1ksim/blob/88a125ca5a4c0339ac10f7721c5c86460202324f/cpu/or32/insnset.c
  * Copyright 1999 Damjan Lampret; 2000-2002 Marko Mlinar;
- * 2008 Embecosm Limited; 2009 Jungsook Yang. Original notices remain there.
- * BA register-save operations follow the vendor GCC RTL, with provenance
+ * 2008 Embecosm Limited; 2009 Jungsook Yang; contributors Jeremy Bennett and Julius Baxter.
+ * Original notices remain there. BA register-save operations follow the vendor GCC RTL, with provenance
  * and unresolved hardware assumptions recorded in QUALIFICATION.md.
  */
 #include "machine.hpp"
