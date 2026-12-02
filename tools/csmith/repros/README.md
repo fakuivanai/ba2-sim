@@ -6,9 +6,10 @@ an expected result.
 
 The program has the original packed structure `S0`, 29 bytes long with member
 `f2` at offset 3. Taking the address of `f2` as a `uint32_t *` drops the
-packed access rules, so that pointer must be four byte aligned before it is
-used. The program deliberately puts the member at an address that is 1 more
-than a multiple of 4. The host's alignment sanitizer reports the store:
+packed access rules, so the address in that pointer must be four byte aligned
+before the program reads or writes through it. The program deliberately puts
+the member at an address that is 1 more than a multiple of 4. The host's
+alignment sanitizer reports the store:
 
 ```sh
 cc -O0 -g -fsanitize=alignment -fno-sanitize-recover=alignment \
@@ -16,16 +17,17 @@ cc -O0 -g -fsanitize=alignment -fno-sanitize-recover=alignment \
 "$BUILD_OUTPUT/alignment"
 ```
 
-With `-DMEASURE_ONLY` it only prints the layout and the pointer's alignment,
-without the invalid store.
+With `-DMEASURE_ONLY` it still takes the misaligned pointer on purpose, but
+only prints the layout and the pointer's alignment, without the invalid store.
 
 In the original seed 8 program, built natively at `-O2` for BA2, `g_137` was
 at `0x04000281`, so `g_137[1][0].f2` was at `0x040002a1`. The word store at
 `0x00081241` encodes the aligned address `0x040002a0`, and the memory dumps
 show the neighboring member overwritten. The vendor compiler's LTO build put
-`g_137` at `0x04000658`, where the member is aligned, and nothing was
-overwritten. These results are kept as an example of alignment sensitive
-code, not counted as a compiler pass or as a simulator bug.
+`g_137` at `0x04000658`, where the member is aligned, and its dumps showed no
+neighboring member overwritten. These results are kept as an example of
+alignment sensitive code, not counted as a compiler pass or as a simulator
+bug.
 
 At the pinned Csmith commit, packed structures are on by default
 (`src/CGOptions.cpp`), and `src/VariableSelector.cpp` avoids taking the

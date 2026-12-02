@@ -14,8 +14,9 @@ Csmith is pinned to commit
 [0cdc710](https://github.com/csmith-project/csmith/tree/0cdc710315cfee9035e22ef4363ca479270d1934),
 which reports version 2.4.0. Its generated C and runtime headers are used
 unchanged; the copied headers keep Csmith's notices, and `generator.json`
-records their hashes. Building it needs a host C++ compiler, CMake and m4, and
-runs as one step. Nothing is installed or written to the source tree.
+records their hashes. Building it needs a host C++ compiler, CMake and m4; the
+configure step and a serial build run as two separate worker steps. Nothing is
+installed or written to the source tree.
 
 ```sh
 git clone https://github.com/csmith-project/csmith "$CSMITH_SOURCE"
@@ -77,8 +78,10 @@ with its own settings, rather than skipping it.
 
 Each program has at most four functions, blocks three deep and expressions of
 complexity six. These limits are set up front, not chosen after seeing
-results. Every seed from 1 to 1,000 is run, and none is replaced when it fails,
-times out or reaches the instruction limit.
+results. Seeds 1 to 1,000 are the default range. Every seed in the range is
+attempted, and none is replaced when it fails, times out or reaches the
+instruction limit. A seed whose generation fails, or whose host reference
+times out, doesn't run all of its builds; see below.
 
 The host runs each program at `-O0` and `-O2`. When the two checksums agree,
 they become the expected result for the twelve BA2 builds. When they don't, or
@@ -88,10 +91,12 @@ rather than as passing. The reference must be a 32 bit build: Csmith's
 promotes long constants.
 
 When both host runs time out there is no checksum to compare with. The runner
-keeps both timeouts, runs only the two native `-O0` builds on the simulator for
-up to one million instructions to see whether they finish, and records the
-other ten builds as `not_run_reference_timeout`. Such a seed is neither
-replaced nor counted as passing. Runs with larger limits are recorded
+keeps both timeouts, runs only the two native `-O0` builds on the simulator to
+see whether they finish, for up to one million instructions by default
+(`--reference-probe-steps`), and records the other ten builds as
+`not_run_reference_timeout` without building them. Such a seed is neither
+replaced nor counted as passing. A seed whose generation failed records its
+builds as `blocked_generation`. Runs with larger limits are recorded
 separately.
 
 `--profile ba-abi` keeps Csmith's default unions and bitfields. Since the
@@ -131,9 +136,11 @@ the same slots. Neither holds a slot while it waits.
 
 After a simulator fix, `--stage target --replay` runs the saved ELF files
 again. The earlier results and logs stay in each build's history. The
-simulator path may be a symlink that is swapped to a new build: each run
-resolves it once, hashes that file, runs it and records its fingerprint, and
-results keep the simulator they ran on until they are replayed.
+simulator path may be a symlink to a simulator file that is never changed in
+place. To move to a new build, replace the symlink atomically. Each run
+resolves it once, hashes that file, runs it and records its fingerprint, so the
+recorded hash matches the file that ran, and results keep the simulator they
+ran on until they are replayed.
 `--pause-file PATH` makes the runner finish the current seed and exit with 75
 when that file exists.
 

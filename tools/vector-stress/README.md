@@ -8,10 +8,11 @@ calls follow the vendor GCC backend and ABI. Cases that only test a choice of
 this simulator say so in their `basis` field. Passing them says nothing about
 the chip itself.
 
-For each instruction family, the generator first uses twelve fixed boundary
-operand pairs, then alternates random 32 bit pairs from the seed with
+For each ordinary instruction form, the generator first uses twelve fixed
+boundary operand pairs, then alternates random 32 bit pairs from the seed with
 combinations of boundary values. So the usual 12,000 cases do depend on the
-seed.
+seed. The special case generators, such as those for system calls, memory
+faults and ELF headers, follow their own lists.
 
 ```sh
 python3 -m unittest discover -s tools/vector-stress -p 'test_*.py'
@@ -34,16 +35,19 @@ runtime library, so they run once per `--runtime`: twice in this example.
 The output directory keeps the exact case list and runner sources, the hashes
 of the tools and runtimes, copies of the simulator, a journal that is only
 ever appended to, progress, and the final summary. A failed case keeps its
-assembly, ELF, expected and actual states, commands and console output. Never
-reuse a result directory with changed inputs.
+assembly, commands and console output, and its ELF file and expected and
+actual states when it got that far. Never reuse a result directory with
+changed inputs.
 
 After an interruption, run the same command again with `--resume`. The runner
 checks the case list, its own Python sources, the tools, the runtime archives
 and the linker script; keeps every finished result, failures included; and
-runs only the missing cases. It refuses duplicate results or results for cases
-that aren't in the list. If the last journal line was cut off, it saves those
-bytes to an `interrupted-journal-tail-*.bin` file before dropping them; damage
-anywhere else stops it. A changed limit needs a new result directory.
+runs only the missing ones. A result is identified by its case and its
+`--runtime` label, so a division case has one result per runtime. The runner
+refuses duplicate results or results that aren't in the plan. If the last
+journal line was cut off, it saves those bytes to an
+`interrupted-journal-tail-*.bin` file before dropping them; damage anywhere
+else stops it. A changed limit needs a new result directory.
 
 ## Coverage
 
@@ -64,8 +68,9 @@ unconstrained; on a mismatch memory is unchanged, rD gets the old value and the
 flag is set. Both follow the vendor backend for one thread only. These cases,
 with their fixed registers, add to the separate vectors that check register
 aliasing; neither says anything about concurrency or memory ordering. The
-carry and overflow flags aren't modeled. The system call cases use a 32 bit
-load to set up a closed descriptor, including the unsupported call 999.
+carry and overflow flags aren't modeled. The closed descriptor system call
+cases first close the descriptor, then use a 32 bit load to put the next call's
+number in r11, including the unsupported call 999.
 
 Keep the frozen first population and its failures as they are. A corrected
 case, a changed generator or a newer simulator gets its own result directory,

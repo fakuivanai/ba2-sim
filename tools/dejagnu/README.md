@@ -12,8 +12,9 @@ own target checks find its tools.
 
 - **`c-execute`**: all of the C execute tests' main, builtins and IEEE drivers.
   GCC's own harness picks the optimization levels, LTO variants, `.x` scripts,
-  target checks, language options and expected failures. LTO compiles use one
-  job.
+  target checks, language options and expected failures. GCC 4.7's harness
+  doesn't check for LTO itself, so the runner sets its `ENABLE_LTO` to 1; newer
+  GCC checks on its own. LTO compiles use one job.
 - **`cxx-torture`**: the whole `g++.dg/torture` driver, including the inputs it
   shares with C.
 - **`cxx-stackalign`**: the stack alignment driver.
@@ -23,11 +24,12 @@ own target checks find its tools.
 
 The main README shows a full command, including how to write the worker file.
 Run each source and compiler pair in its own new output directory; the runner
-refuses an existing one, so a retry can't mix its logs with an earlier run's.
-Other options:
+refuses a directory that already holds `commands.jsonl` or a `.sum` file, so a
+retry can't mix its logs with an earlier run's. Other options:
 
-- `--driver` runs one of a group's drivers.
-- `--lto-only` keeps only the torture harness's LTO options.
+- `--driver` runs one of a group's drivers; repeat it for more.
+- `--lto-only` keeps only the torture harness's LTO options. It works only with
+  `c-execute`, `cxx-torture` and `cxx-stackalign`.
 - `--test-pattern` selects files for a quick check, in the first selected
   driver only.
 - `--prepare-only` writes the configuration without running anything.
@@ -60,22 +62,25 @@ code, and the simulator uses it when a program reaches its instruction limit.
   then `_fini`, then exits without saving `main`'s return value, which `_fini`
   can overwrite. DejaGnu's wrapper calls `exit(main(...))` instead. No vendor
   file is changed.
-- The linker places small common variables in BSS, before `end`. Every linked
-  program is checked against its RAM sections and load segments; if a heap
-  symbol comes before static RAM, the run records `harness-layout-error` and
-  doesn't execute it. Each compiler record includes the linker's hash.
+- The linker places small common variables in BSS, before `end` and `_end`.
+  Every linked program is checked against its RAM sections and load segments;
+  if a heap symbol comes before static RAM, the run records
+  `harness-layout-error` and doesn't execute it. Each link record includes the
+  linker script's hash.
 
 ## Results
 
 Each run keeps the exact command, the configuration, every compiler command
 and its messages, DejaGnu's `.sum` and `.log` files, and every program it ran
-with its simulator result, including the simulator's fingerprint.
+with its simulator result. The simulator's fingerprint is recorded whenever
+the simulator wrote a result.
 
 - Unsupported instructions, loader failures, instruction limits and timeouts
   are UNRESOLVED, so a test that expects a nonzero exit can't pass on an
   unfinished run.
-- Traps, accesses outside memory, unaligned or read only accesses, and nonzero
-  exits are FAIL. GCC's expected failure rules then apply as usual.
+- Traps, accesses outside memory, unaligned accesses, writes to read only
+  memory, and nonzero exits are FAIL. Reading read only memory is allowed. GCC's
+  expected failure rules then apply as usual.
 - The simulator's own reason for stopping stays in the run's ledger.
 - Programs can't use host files, arguments or redirected input.
 

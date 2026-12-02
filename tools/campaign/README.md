@@ -19,16 +19,17 @@ shows how to write it). Some rules:
 ## Cleaning up
 
 Before starting a step, the worker forks a supervisor. The supervisor runs the
-step in a new process group and watches the worker:
+step in a new process group of its own and watches the worker:
 
-- it passes SIGTERM, SIGINT and SIGHUP on to the step;
+- it passes SIGTERM, SIGINT and SIGHUP on to that process group;
 - it kills the group if the worker dies;
-- when the step exits, it kills whatever is left of the group.
+- it waits for the step's own process, then kills whatever is left of the
+  group.
 
-So nothing a step leaves behind can keep holding its slot. The supervisor keeps
-the slot until the group is cleaned up. A process that moves itself to another
-process group or session escapes this, so compilers and simulators must stay in
-the group they start in.
+The supervisor keeps the slot until the group is cleaned up, so a process left
+behind in the group can't keep holding it. A process that moves itself to
+another process group or session escapes this cleanup and can keep the slot it
+inherited, so compilers and simulators must stay in the group they start in.
 
 ## Exit codes
 
@@ -47,11 +48,12 @@ adds 128.
 
 ```sh
 python3 tools/campaign/check-worker.py --worker tools/campaign/worker.py \
-    --output "$WORKER_TEST_OUTPUT"
+    --output "$WORKER_TEST_RESULT"
 ```
 
-This uses temporary slots and tiny steps, never the real slot directory. It
-checks that two steps really run at once, slot inheritance, cleanup after a
-timeout, signal forwarding, cleanup of leftover processes, the worker dying
-while launching a step, fork and launch failures, and that start and finish
-records pair up. It reads process states from Linux `/proc`.
+`--output` names the JSON file for the result, in a directory that already
+exists. The test uses temporary slots and tiny steps, never the real slot
+directory. It checks that two steps really run at once, slot inheritance,
+cleanup after a timeout, signal forwarding, cleanup of leftover processes, the
+worker dying while launching a step, fork and launch failures, and that start
+and finish records pair up. It reads process states from Linux `/proc`.

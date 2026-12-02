@@ -19,8 +19,9 @@ python3 tools/check-ba2-compilers.py --old "$VENDOR_TOOLCHAIN" \
 
 Keep the output directory outside the checkout. It keeps the commands,
 assembly, ELF files, disassembly, link maps and simulator results. A case
-passes when the program exits normally with code zero; faults, instruction
-limits, nonzero exits and build failures are listed in `results.json`.
+passes when the simulator process succeeds and its result has `status` `exit`
+and `exit_code` zero; faults, instruction limits, nonzero exits and build
+failures are listed in `results.json`.
 
 ## What they cover
 
@@ -70,8 +71,9 @@ anything runs, and the files are used unchanged from the GCC source.
 Each file's language mode is recorded: `bitops-1` needs C99, and GCC 4.7 gets
 GNU99 where a test asks for GNU11 or GNU17, which it doesn't know. The tests
 use hosted `main` semantics, including C99's implicit `return 0`, and the
-vendor C and math libraries. The randomized 64 bit arithmetic test runs about
-23 to 38 million instructions, hence the larger `--max-steps`.
+vendor C and math libraries. The randomized 64 bit arithmetic test ran about
+23 to 38 million instructions in the builds of the compilers tested so far,
+hence the larger `--max-steps`.
 
 ## Provenance
 
@@ -86,6 +88,7 @@ vendor C and math libraries. The randomized 64 bit arithmetic test runs about
 - Everything else here was written for this simulator.
 
 These programs only run on the simulator, so they can't show timing,
-interrupts, peripherals, the radio, sleep or how a real JN5169 behaves. And
-since both compilers' programs run on the same simulator, they can't catch a
-mistake in the simulator itself.
+interrupts, peripherals, the radio, sleep or how a real JN5169 behaves. Their
+expected results are fixed, so they can catch some simulator mistakes. But
+comparing the two compilers' programs on the same simulator can miss a mistake
+that affects both.
