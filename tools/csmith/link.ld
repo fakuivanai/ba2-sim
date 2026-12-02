@@ -1,4 +1,4 @@
-/* Compiler-stress memory profile from README.ba2.md, not JN5169 capacity. */
+/* Compiler-stress memory profile from README.md, not JN5169 capacity. */
 ENTRY(_start)
 
 MEMORY {

@@ -4,7 +4,7 @@
  * Copyright 1999 Damjan Lampret; 2000-2002 Marko Mlinar;
  * 2008 Embecosm Limited; 2009 Jungsook Yang. Original notices remain there.
  * BA register-save operations follow the vendor GCC RTL, with provenance
- * and unresolved hardware assumptions recorded in README.ba2.md.
+ * and unresolved hardware assumptions recorded in QUALIFICATION.md.
  */
 #include "machine.hpp"
 #include <algorithm>
