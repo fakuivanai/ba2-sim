@@ -83,26 +83,26 @@ is attempted, and none is replaced when it fails, times out or reaches the
 instruction limit. A seed whose generation fails, or whose host reference
 times out, doesn't run all of its builds; see below.
 
-In the two portable profiles, the host runs each program at `-O0` and `-O2`;
-the `ba-abi` profile, below, doesn't use the host. When the two host checksums
-agree, they become the expected result for the twelve BA2 builds. When they
-don't, or the host run fails, the BA2 builds still run, recorded as having no
-reference rather than as passing. The reference must be a 32 bit build: Csmith's
-`--int-size 4` changes what it generates but not how a 64 bit host compiler
-promotes long constants.
+The host runs each program at `-O0` and `-O2`. In the two portable profiles,
+when the two host checksums agree, they become the expected result for the
+twelve BA2 builds. When they don't, or the host run fails, the BA2 builds
+still run, recorded as having no reference rather than as passing. The
+reference must be a 32 bit build: Csmith's `--int-size 4` changes what it
+generates but not how a 64 bit host compiler promotes long constants.
 
 When both host runs of a portable profile program time out, there is no
 checksum to compare with. The runner keeps both timeouts, runs only the two
-native `-O0` builds on the simulator to see whether they finish, for up to one million instructions by default
-(`--reference-probe-steps`), and records the other ten builds as
-`not_run_reference_timeout` without building them. Such a seed is neither
-replaced nor counted as passing. A seed whose generation failed records its
-builds as `blocked_generation`. Runs with larger limits are recorded
-separately.
+native `-O0` builds on the simulator to see whether they finish, for up to one
+million instructions by default (`--reference-probe-steps`), and records the
+other ten builds as `not_run_reference_timeout` without building them. Such a
+seed is neither replaced nor counted as passing. A seed whose generation
+failed records its builds as `blocked_generation`. Runs with larger limits are
+recorded separately.
 
 `--profile ba-abi` keeps Csmith's default unions and bitfields. Since the
-host's layout differs, it compares the BA2 builds with the vendor compiler's
-native `-O0` result instead of the host. That compares the two compilers on
+host's layout differs, it still runs the host builds but doesn't use their
+results: it compares the BA2 builds with the vendor compiler's native `-O0`
+result on the simulator instead. That compares the two compilers on
 the same simulator; it doesn't check the simulator. To run both profiles, pass
 both.
 

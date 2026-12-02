@@ -33,10 +33,10 @@ At the pinned Csmith commit, packed structures are on by default
 (`src/CGOptions.cpp`), and `src/VariableSelector.cpp` avoids taking the
 address of packed members only as part of the broader `--ccomp` mode. No
 option keeps both packed structures and pointers while stopping packed
-members' addresses from escaping; `--no-pointers` drops every pointer. So the
-aligned profile passes `--no-packed-struct`. Packed accesses
-are still covered by the simulator's instruction vectors and the GCC test
-suite.
+members' addresses from escaping; `--no-pointers` stops all of Csmith's random
+pointers, not just these. So the aligned profile passes `--no-packed-struct`.
+Packed accesses are still covered by the simulator's instruction vectors and
+the GCC test suite.
 
 Csmith source:
 https://github.com/csmith-project/csmith/tree/0cdc710315cfee9035e22ef4363ca479270d1934
