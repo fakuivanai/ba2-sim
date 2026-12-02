@@ -96,9 +96,9 @@ vendor toolchain isn't included; [BA2 GCC](https://github.com/fakuivanai/ba2-gcc
 says which one its checks used.
 
 - [`tools/check-ba2-compilers.py`](tools/check-ba2-compilers.py) builds the
-  programs in [`tests/ba2`](tests/ba2) and forty selected GCC tests with the
-  vendor compiler and a new one, at several optimization levels and with LTO,
-  and runs them.
+  programs in [`tests/ba2`](tests/ba2) with the vendor compiler and a new one,
+  at several optimization levels, and runs them. `--lto` adds slim LTO builds,
+  and `--gcc-tests-source` adds forty selected GCC tests.
 - [`tools/dejagnu`](tools/dejagnu/README.md) runs groups of the GCC test suite
   (`c-execute`, `cxx-execute`, `cxx-torture`, `cxx-stackalign`) through
   DejaGnu, with this simulator as the target.
@@ -107,14 +107,15 @@ says which one its checks used.
 - [`tools/vector-stress`](tools/vector-stress/README.md) generates and runs
   instruction test populations.
 
-The campaign tools run each step through a worker command, which limits how
-many steps run at once; the limits on each step start once it has a slot. The
-worker is [`tools/campaign/worker.py`](tools/campaign/worker.py). The tools
+The campaign tools run their costly steps through a worker command, which
+limits how many run at once; the limits on each step start once it has a slot.
+The worker is [`tools/campaign/worker.py`](tools/campaign/worker.py). The tools
 take it as a JSON file holding its command line, ending in `--`, and insert
 `--label LABEL --` before each step. For example, to run the C execute group
 for one compiler:
 
 ```sh
+RUN_ROOT=$(realpath -m "$RUN_ROOT")  # the slot path must be absolute
 mkdir -p "$RUN_ROOT"
 python3 -c 'import json, sys; print(json.dumps([sys.executable, sys.argv[1], "--slots", sys.argv[2], "--"]))' \
   "$PWD/tools/campaign/worker.py" "$RUN_ROOT/slots" > "$RUN_ROOT/worker.json"
@@ -127,15 +128,16 @@ python3 tools/dejagnu/run.py \
 Runs that share the slot directory share the slots. The runner accepts GCC
 4.7.4, 15.3 and 16.2 sources; check the source archive against the hash in
 [`tools/dejagnu/sources.json`](tools/dejagnu/sources.json), and check that
-`ba-elf-gcc -dumpfullversion` matches the source's `gcc/BASE-VER`, because the
-runner doesn't compare them. Python 3.13, DejaGnu 1.6.3 and Expect 5.45.4 on
+`ba-elf-gcc -dumpfullversion -dumpversion` matches the source's
+`gcc/BASE-VER`, because the runner doesn't compare them. It also needs GNU
+`timeout`, from coreutils. Python 3.13, DejaGnu 1.6.3 and Expect 5.45.4 on
 x86_64 Linux are known to work.
 
 ## License
 
 The BA2 work is a modified version of or1ksim, begun on 14 November 2026; the
-Git history records each change and its date. The BA2 files are GPL 3.0 or
-later, including those without a notice of their own.
+Git history records each change and its date. The files written for the BA2
+simulator are GPL 3.0 or later, including those without a notice of their own.
 
 - The vendor opcode table, [`cpu/ba2/vendor/ba-isa-ba2.c`](cpu/ba2/vendor/ba-isa-ba2.c),
   is GPL 2.0 or later and keeps its Beyond Semiconductor and Free Software
@@ -143,7 +145,7 @@ later, including those without a notice of their own.
   binutils archive pinned in [`sources.ba2.json`](sources.ba2.json), from
   [GravisZro/BA2-toolchain at 077e3c7](https://github.com/GravisZro/BA2-toolchain/tree/077e3c7483dd3af8f4f5a27af5700afdc5211348).
 - `cpu/ba2/machine.cpp` adapts or1ksim's `cpu/or32/insnset.c` and keeps its
-  credits.
+  copyright and contributor credits.
 - The three GCC tests in [`tests/ba2/gcc`](tests/ba2/gcc) are from GCC 15.3.0
   and keep its GPL 3.0 or later terms; [`tests/ba2/README.md`](tests/ba2/README.md)
   says where each comes from.

@@ -1,12 +1,13 @@
 # Qualification
 
-What has been checked with this simulator, and its limits. Everything below
-ran on the simulator, except the tests on a JN5169 near the end.
+What has been checked with this simulator, and its limits. The test programs
+below ran on the simulator, except the tests on a JN5169 near the end; the
+checks of their results ran on the host.
 
-There is no other BA2 simulator to compare against: neither the NXP SDK nor the
-vendor debugger bundle includes one. So the simulator and a compiler could
-share a mistake that no test here would catch. The tests on hardware cover only
-the few programs they name.
+There is no other BA2 simulator to compare against: the NXP SDK and the vendor
+debugger bundle that were checked include no BA2 simulator that runs programs.
+So the simulator and a compiler could share a mistake that no test here would
+catch. The tests on hardware cover only the few programs they name.
 
 ## The simulator's own tests
 
@@ -22,11 +23,14 @@ the few programs they name.
 | Instruction oracle, result format and recovery unit tests | 20 of 20 |
 | Worker command lifecycle and interruption | 10 of 10 |
 
-These ran on the build with source and build fingerprint `ac500abd…`. The
-long runs below used an earlier build, `32721dd9…`, that differs only in one
-code comment, the documentation and the fingerprint itself; every executable
-section is the same. The published source changes one more comment, in
-`cpu/ba2/machine.cpp`, so a build of it has another fingerprint.
+These ran on the build with source and build fingerprint `ac500abd…`, which
+also ran all 18,218 GCC 16.2 tests below. The second generated instruction
+population and 43 saved atomic programs ran on an earlier build, `32721dd9…`,
+that differs only in one code comment, the documentation and the fingerprint
+itself; every executable section is the same. The GCC 4.7.4 and 15.3 and
+Csmith runs used earlier builds. The published source changes only comments in
+`cpu/ba2/machine.cpp`, so it has another fingerprint, but its executable
+sections are byte for byte those of the `ac500abd…` build.
 
 The instruction vectors hold bytes assembled by the vendor assembler and
 expected machine states written independently of the simulator. Each one says
@@ -72,10 +76,10 @@ than the default 250 million instructions. BA2 GCC's
 gives the GCC 15.3 results by group.
 
 Random programs from Csmith, seeds 1 to 1,000, made 12,000 records and 10,900
-simulator runs. The 890 seeds whose host build finished pass with both
-compilers at `-O0`, `-Os` and `-O2`, as native code and with slim LTO, matching
-the host's output. The other 110 seeds timed out on the host, so they have no
-reference: they got 220 bounded runs on the simulator and 1,100 recorded as not
+simulator runs. The 890 seeds whose host `-O0` and `-O2` builds printed
+matching checksums pass with both compilers at `-O0`, `-Os` and `-O2`, as
+native code and with slim LTO, matching the host. The other 110 seeds compiled
+on the host but timed out when run there, so they have no reference: they got 220 bounded runs on the simulator and 1,100 recorded as not
 run. These programs avoid unions, bitfields and packed structures.
 
 These runs came before later fixes in BA2 GCC.
